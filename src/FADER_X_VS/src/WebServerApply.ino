@@ -108,6 +108,11 @@ boolean applySettings(EthernetClient*client, String*b){
   int p2 = containsParam(b, "p2");
 
   int x1 = containsParam(b, "x1");
+
+  int sc1 = containsParam(b, "sc1");
+  int sc2 = containsParam(b, "sc2");
+  int sc3 = containsParam(b, "sc3");
+  int sc4 = containsParam(b, "sc4");
   
   // Motor Settings
 
@@ -314,6 +319,18 @@ boolean applySettings(EthernetClient*client, String*b){
     }else{
       EEPROM.write(150, 1);
     }
+  }
+
+  // sACN Settings
+  EEPROM.write(151, sc1 ? 1 : 0);
+  EEPROM.write(152, sc2 ? 1 : 0);
+  if(sc3){
+    byte u = getParameter(b, sc3).toInt();
+    EEPROM.write(153, (u >= 1) ? u : 1);
+  }
+  if(sc4){
+    byte p = getParameter(b, sc4).toInt();
+    EEPROM.write(154, (p >= 1 && p <= 200) ? p : 100);
   }
 
   // Channels

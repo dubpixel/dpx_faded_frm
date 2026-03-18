@@ -24,6 +24,7 @@
 #include "Eos.h"
 #include "X32.h"
 #include "DiGiCo.h"
+#include "SACN.h"
 #include <Bounce2.h>
 using namespace qindesign::network;
 
@@ -44,6 +45,7 @@ QLab qlab;
 Eos eos;
 X32 x32;
 DiGiCo digico;
+SACN sacn;
 
 Fader fader1(A9, 0);
 Fader fader2(A8, 1);
@@ -92,6 +94,12 @@ Encoder encoders[8];
 #define OP_X32 8
 #define OP_XAIR 9
 #define OP_Dance 10
+#define OP_sACN 11
+
+byte sacnRxEnable = 0;
+byte sacnTxEnable = 0;
+byte sacnUniverse  = 1;
+byte sacnPriority  = 100;
 
 void setup() {
   Serial.begin(115200);
@@ -157,7 +165,10 @@ void loop() {
 
   }else if(globalMode==OP_DiGiCo){
     digico.loop();
-    
+
+  }else if(globalMode==OP_sACN){
+    sacn.loop();
+
   }else if(globalMode>=OP_Dance){
     danceLoop();
     
@@ -262,7 +273,10 @@ void touchEvent(Fader* fader){
     
   }else if(globalMode==OP_DiGiCo){
     digico.touchEvent(channel, fader);
-    
+
+  }else if(globalMode==OP_sACN){
+    sacn.touchEvent(channel, fader);
+
   }
 }
 
@@ -277,6 +291,10 @@ void motorEvent(Fader* fader){
     
   }else if(globalMode==OP_Eos){
     eos.motorEvent(channel, fader);
+
+  }else if(globalMode==OP_sACN){
+    sacn.motorEvent(channel, fader);
+
   }
 }
 

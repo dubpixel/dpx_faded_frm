@@ -115,6 +115,20 @@ void newSettings(){
 
   x32.xTarget = EEPROM.read(150);
 
+  // sACN
+  sacnRxEnable = EEPROM.read(151);
+  if(sacnRxEnable > 1) sacnRxEnable = 1;
+  sacnTxEnable = EEPROM.read(152);
+  if(sacnTxEnable > 1) sacnTxEnable = 1;
+  sacnUniverse = EEPROM.read(153);
+  if(sacnUniverse < 1) sacnUniverse = 1;
+  sacnPriority = EEPROM.read(154);
+  if(sacnPriority < 1 || sacnPriority > 200) sacnPriority = 100;
+  sacn.universe = sacnUniverse;
+  sacn.priority = sacnPriority;
+  sacn.rxEnable = sacnRxEnable;
+  sacn.txEnable = sacnTxEnable;
+
   // Net
   net.loadEEPROM();
   net.setup();
@@ -133,7 +147,10 @@ void newSettings(){
     
   }else if(globalMode==OP_DiGiCo){
     digico.setup();
-    
+
+  }else if(globalMode==OP_sACN){
+    sacn.setup();
+
   }
   
   if(globalFirstBoot){
@@ -253,6 +270,11 @@ void factoryReset(){
 
   EEPROM.write(140, 1); // ETC Eos Fader Bank
   EEPROM.write(141, 40); // ETC Eos Fader Count
+
+  EEPROM.write(151, 1);   // sACN RX Enable (default on)
+  EEPROM.write(152, 0);   // sACN TX Enable (default off)
+  EEPROM.write(153, 1);   // sACN Universe
+  EEPROM.write(154, 100); // sACN Priority
 
   Serial.println("Reset to Factory settings");
 }

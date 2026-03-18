@@ -42,6 +42,7 @@ String bodyTemplate = "<body>"
     "<option value='8' {op-8}>X32/M32</option>"
     "<option value='9' {op-9}>X Air/MR</option>"
     "<option value='10' {op-10}>Dance</option>"
+    "<option value='11' {op-11}>sACN</option>"
   "</select></td><td></td></tr>"
 "</table>";
 
@@ -154,6 +155,18 @@ String xAirTemplate = "<table class='block mode'>"
     "<option value='2' {x1-2}>DCA</option>"
     "<option value='3' {x1-3}>Bus</option>"
   "</select></td><td></td></tr>"
+"</table>";
+
+String sacnTemplate = "<table class='block mode'>"
+  "<tr><th colspan='3'>&#11153;&nbsp;&nbsp; sACN Mode</th></tr>"
+  "<tr><td>RX (Receive)</td><td><input type='checkbox' name='sc1' {sc1}></td>"
+    "<td class='note'>Incoming sACN drives fader motors</td></tr>"
+  "<tr><td>TX (Transmit)</td><td><input type='checkbox' name='sc2' {sc2}></td>"
+    "<td class='note'>Fader movement sends sACN output</td></tr>"
+  "<tr><td>Universe</td><td><input type='number' name='sc3' value='{sc3}' min='1' max='255'></td>"
+    "<td class='note'>sACN/E1.31 universe (1&ndash;255)</td></tr>"
+  "<tr><td>TX Priority</td><td><input type='number' name='sc4' value='{sc4}' min='1' max='200'></td>"
+    "<td class='note'>E1.31 source priority (default 100)</td></tr>"
 "</table>";
 
 String tuningTemplate = "<table class='block'>"
@@ -356,6 +369,7 @@ void generateIndex(){
     case OP_Eos:temp.concat(eosTemplate);break;
     case OP_X32:temp.concat(x32Template);break;
     case OP_XAIR:temp.concat(xAirTemplate);break;
+    case OP_sACN:temp.concat(sacnTemplate);break;
   }
 
   temp.concat(networkingTemplate);
@@ -486,6 +500,11 @@ void generateIndex(){
     case 6:temp.replace("{x1-6}", "selected");break;
   }
 
+  temp.replace("{sc1}", sacnRxEnable ? "checked" : "");
+  temp.replace("{sc2}", sacnTxEnable ? "checked" : "");
+  temp.replace("{sc3}", sacnUniverse);
+  temp.replace("{sc4}", sacnPriority);
+
   switch(EEPROM.read(24)){
     case 1:temp.replace("{op-1}", "selected");break;
     case 2:temp.replace("{op-2}", "selected");break;
@@ -495,6 +514,7 @@ void generateIndex(){
     case 8:temp.replace("{op-8}", "selected");break;
     case 9:temp.replace("{op-9}", "selected");break;
     case 10:temp.replace("{op-10}", "selected");break;
+    case 11:temp.replace("{op-11}", "selected");break;
   }
   
   temp.replace("{op-1}", "");
@@ -505,6 +525,7 @@ void generateIndex(){
   temp.replace("{op-8}", "");
   temp.replace("{op-9}", "");
   temp.replace("{op-10}", "");
+  temp.replace("{op-11}", "");
 
   temp.replace("{tok1}", letters[random(0, 36)]);
   temp.replace("{tok2}", letters[random(0, 36)]);
