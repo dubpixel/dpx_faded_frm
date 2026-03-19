@@ -1,0 +1,23 @@
+{
+  "name": "SACN",
+  "version": "1.4.0",
+  "description": "E1.31 (sACN) RX/TX driver for FADER_X — QNEthernet native, no NativeEthernet dependency",
+  "keywords": "sacn, e1.31, dmx, ethernet, qnethernet, teensy",
+  "authors": [
+    {
+      "name": "dubpixel",
+      "url": "https://dubpixel.tv",
+      "maintainer": true
+    }
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dubpixel/dpx_faded_frm"
+  },
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "teensy",
+  "dependencies": {
+    "QNEthernet": "*"
+  }
+}

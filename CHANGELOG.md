@@ -7,31 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.4.0] - 2026-03-18
+
 ### Added
-- 
+- **`OP_sACN = 11`** — new E1.31 sACN operation mode
+  - Native QNEthernet implementation (`lib/SACN/`) — no dependency on `TeensySACN` / `NativeEthernetUdp`
+  - **RX**: joins multicast `239.255.0.<universe>` on UDP port 5568; validates ACN Packet Identifier, universe, and preamble before accepting data; holds fader position until first valid packet received (`rxHasData` guard)
+  - **TX**: custom 638-byte E1.31 packet builder; device CID derived from Teensy MAC (stable across reboots); 800 ms keepalive
+  - **Behavior matrix** — derived from two independent EEPROM flags, no extra setting:
+    - RX on / TX on → bidirectional HTP/LTP: touch fires TX, release snaps motor back to last RX value
+    - RX on / TX off → pure slave: sACN drives motors continuously
+    - RX off / TX on → pure output: touch fires TX, keepalive maintains stream
+  - Web UI: sACN settings panel (RX/TX enable checkboxes, universe, priority) visible only when mode = 11
+  - EEPROM addresses 151–154: `sacnRxEnable`, `sacnTxEnable`, `sacnUniverse`, `sacnPriority`
+  - Factory reset defaults: RX on, TX off, universe 1, priority 100
+- **`lib/SACN/`** — SACN driver promoted to local PlatformIO library with `library.json`
 
 ### Changed
-- 
-
-### Deprecated
-- 
-
-### Removed
-- 
-
-### Fixed
-- 
-
-### Security
-- 
+- `FADER_X.ino` `loop()`: `OP_sACN` dispatch inserted **before** `>=OP_Dance` catch-all (required because 11 > 10)
+- `SACN::touchEvent()` guards `channel` bounds (1–512) before writing `txBuffer`
+- `lastKeepalive` typed as `unsigned long` (was `long`) — correct for `millis()` rollover arithmetic
 
 ---
 
-## [0.1.0] - YYYY-MM-DD
+## [1.3.2] - (prior)
 
 ### Added
 - Initial release
-- Core functionality implementation
+- Core functionality: MIDI, QLab, ETC Eos, X32/M32, DiGiCo, Dance modes
 
 ---
 

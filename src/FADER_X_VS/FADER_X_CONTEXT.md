@@ -33,6 +33,7 @@ Set in the web UI. Stored in EEPROM address 24.
 | 8 | `OP_X32` | OSC/UDP port 10023 | 6 target types: Ch, DCA, Bus, Aux In, FX Return, Matrix; `/xremote` subscription every 9s |
 | 9 | `OP_XAIR` | OSC/UDP port 10024 | Same as X32 mode, 3 targets: Ch, DCA, Bus |
 | 10 | `OP_Dance` | — | Startup fader animation, then loads actual stored mode |
+| 11 | `OP_sACN` | E1.31 multicast UDP port 5568 | Behavior derived from `rxEnable`/`txEnable`: pure slave, pure output, or bidi HTP/LTP with touch-release snap-back |
 
 ---
 
@@ -41,6 +42,11 @@ Set in the web UI. Stored in EEPROM address 24.
 ```
 src/FADER_X_VS/
 ├── platformio.ini          # Build config (Teensy 4.1, lib deps)
+├── lib/
+│   └── SACN/               # Local E1.31 library (QNEthernet-native)
+│       ├── SACN.h
+│       ├── SACN.cpp
+│       └── library.json
 └── src/
     ├── FADER_X.ino         # Main: setup(), loop(), globals, mode dispatch
     ├── Fader.h / .cpp      # Fader + Encoder classes, motor/touch state machine
@@ -191,8 +197,12 @@ The live fader position ticker at the bottom of the page polls `/fader` JSON eve
 | 140 | 1 | Eos fader bank ID |
 | 141 | 1 | Eos fader count |
 | 150 | 1 | X32 target type (1–6) |
+| 151 | 1 | sACN RX enable (0/1, default 1) |
+| 152 | 1 | sACN TX enable (0/1, default 0) |
+| 153 | 1 | sACN universe (1–255, default 1) |
+| 154 | 1 | sACN TX priority (1–200, default 100) |
 
-**Next free addresses**: 151+ (use these for any new mode's settings)
+**Next free addresses**: 155+
 
 ---
 
@@ -271,8 +281,8 @@ void NewProto::motorEvent(int channel, Fader *fader) {
 // Add include at top
 #include "NewProto.h"
 
-// Add define (pick unused int, current max is 10)
-#define OP_NewProto 11
+// Add define (pick unused int, current max is 11 — OP_sACN)
+#define OP_NewProto 12
 
 // Add global instance
 NewProto newproto;

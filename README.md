@@ -5,7 +5,7 @@
 
 
 
-<!-- /// d   u   b   p   i   x   e   l  ---  f   o   r   k   ////--v0.5.7 -->
+<!-- /// d   u   b   p   i   x   e   l  ---  f   a   d   e   r   ////--v1.4.0 -->
 <!--this has additionally been modifed by @dubpixel for hardware use -->
 <!--search dpx_faded_frm.. search & replace is COMMAND OPTION F -->
 
@@ -94,6 +94,7 @@ Tensy 4.1 firmware for the [FADER_4 and FADER_8](https://www.stagehacks.com/stor
 - ETC Eos (TCP OSC)
 - X32/M32 (UDP OSC)
 - DiGiCo (UDP OSC)
+- sACN / E1.31 (RX slave, TX output, or bidirectional)
 
 **Features:**
 - Built-in web server hosts a configuration web app
@@ -211,6 +212,28 @@ In the FADER_X web app:
 <summary><b>X32 / M32</b></summary>
 
 Connects via UDP OSC on port `10023`. `OSC Destination Port` is ignored.
+
+</details>
+
+<details>
+<summary><b>sACN / E1.31</b></summary>
+
+Native E1.31 implementation using QNEthernet — no additional library required. Behavior is controlled by two independent flags set in the web app:
+
+| RX | TX | Behavior |
+|----|----|----------|
+| on | on | **Bidirectional** — fader movement transmits sACN; on release, motor snaps back to last received value |
+| on | off | **Pure slave** — incoming sACN drives fader motors continuously |
+| off | on | **Pure output** — fader movement transmits sACN; keepalive packet sent every 800 ms |
+
+| Parameter | Factory Default | Notes |
+| --- | --- | --- |
+| RX Enable | on | Listen for incoming sACN on the configured universe |
+| TX Enable | off | Transmit fader positions as sACN output |
+| Universe | 1 | E1.31 universe (1–255) |
+| TX Priority | 100 | E1.31 source priority (1–200) |
+
+SACN uses multicast UDP port `5568`. Multicast address is `239.255.0.<universe>`. The device CID is derived from the Teensy MAC address and is stable across reboots.
 
 </details>
 
