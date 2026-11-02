@@ -9,6 +9,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.4.1] - 2026-11-02
+
+### Fixed
+- PlatformIO build failure (`Fader.h: No such file or directory`) in `lib/SACN/`: added `-I src` to `build_flags` in `src/FADER_X_VS/platformio.ini`
+
+### Added
+- Root `AGENTS.md` (dpx Agent Workflow v1d6, with project-specific block) and `CLAUDE.md` pointer
+- `VERSION` file (1.4.0)
+- Self-hosted GitHub Pages theme (`_layouts/`, `_sass/`, `_includes/`, `assets/`); favicons in `images/`
+
+### Changed
+- `_config.yml`: dropped `remote_theme`/`theme`/`jekyll-remote-theme`; added kramdown `typographic_syms` so README comments don't render on Pages
+
+### Removed
+- `.github/AGENTS.md` (stale generic copy, superseded by root `AGENTS.md`)
+- `README_TEMPLATE_slim_v3.md` (unused template copy)
+
+---
+
 ## [1.4.0] - 2026-03-18
 
 ### Added
