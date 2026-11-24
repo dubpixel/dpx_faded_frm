@@ -19,6 +19,11 @@ class Fader {
     int easeSpeed = 0;
     int lastTarget = 0;
 
+    // Per-fader wiper calibration: raw ADC values at the two end stops. Position maps
+    // calMin..calMax to 0..1023. Stored in EEPROM (see Fader::loadCalibration).
+    int calMin = 300;
+    int calMax = 3900;
+
     // Motor test page state (see testDrive()). While testActive, loop() bypasses
     // the normal Rest/Touch/Motor state machine and drives the H-bridge directly.
     bool testActive = false;
@@ -48,6 +53,13 @@ class Fader {
     int getMode();
     byte getChannel();
     int getTarget();
+
+    // Calibration. save* validates and writes EEPROM; reset* restores 300..3900.
+    void loadCalibration();
+    boolean saveCalibration(int rawMin, int rawMax);
+    void resetCalibration();
+    int getCalMin();
+    int getCalMax();
 
     // Motor test page helpers. dir: 0 = stop, 1 = drive pin A, 2 = drive pin B.
     // Returns false if the fader is disabled (no wiper detected) and was not driven.

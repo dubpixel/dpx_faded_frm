@@ -1,6 +1,7 @@
 #include "Fader.h"
 #include <Arduino.h>
 #include <Easing.h>
+#include <EEPROM.h>
 
 extern byte globalPage;
 extern byte ledPageHues[4];
@@ -39,6 +40,13 @@ boolean firstSetup = true;
 #define TEST_MAX_CMD_MS 500
 #define EaseSpeed 400.0
 
+// Calibration storage: 4 bytes per fader (uint16 min, uint16 max), indexed by the
+// fader's physical slot (realIndex) so it follows the wiper, not the page order.
+#define CAL_EEPROM_BASE 155
+#define CAL_DEFAULT_MIN 300
+#define CAL_DEFAULT_MAX 3900
+#define CAL_MIN_SPAN 1500    // a plausible full-travel wiper span in raw ADC counts
+
 Fader::Fader(int r, int realIndex){
   this->readPin = r;
   this->realIndex = realIndex;
@@ -71,6 +79,7 @@ void Fader::setup(byte index){
   analogWriteFrequency(motorPinB, globalMotorFrequency);
 
   this->index = index;
+  this->loadCalibration();
   this->updateChannel();
 
   ease.duration(EaseSpeed);
@@ -238,9 +247,9 @@ int Fader::getPositionTrimmed(){
 }
 int Fader::getPosition(){
   if(globalRotated){
-    return map(this->rawPosition, 300, 3900, 1023, 0);
+    return map(this->rawPosition, this->calMin, this->calMax, 1023, 0);
   }else{
-    return map(this->rawPosition, 300, 3900, 0, 1023);
+    return map(this->rawPosition, this->calMin, this->calMax, 0, 1023);
   }
   
 }
@@ -371,4 +380,49 @@ int Fader::getMotorPinB(){
 }
 int Fader::getRawPosition(){
   return this->rawPosition;
+}
+
+
+// ---- Calibration ---------------------------------------------------------------
+
+// Reads this fader's stored range; anything implausible (unwritten EEPROM reads
+// 0xFFFF, or a corrupt span) falls back to the stock 300..3900.
+void Fader::loadCalibration(){
+  uint16_t mn = 0, mx = 0;
+  EEPROM.get(CAL_EEPROM_BASE + 4 * this->realIndex, mn);
+  EEPROM.get(CAL_EEPROM_BASE + 4 * this->realIndex + 2, mx);
+
+  if(mx <= 4095 && mx > mn && (mx - mn) >= CAL_MIN_SPAN){
+    this->calMin = mn;
+    this->calMax = mx;
+  }else{
+    this->calMin = CAL_DEFAULT_MIN;
+    this->calMax = CAL_DEFAULT_MAX;
+  }
+}
+
+// Returns false (and stores nothing) if the range is not plausible.
+boolean Fader::saveCalibration(int rawMin, int rawMax){
+  if(rawMin < 0 || rawMax > 4095 || rawMax <= rawMin || (rawMax - rawMin) < CAL_MIN_SPAN){
+    return false;
+  }
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex, (uint16_t)rawMin);
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex + 2, (uint16_t)rawMax);
+  this->calMin = rawMin;
+  this->calMax = rawMax;
+  return true;
+}
+
+void Fader::resetCalibration(){
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex, (uint16_t)CAL_DEFAULT_MIN);
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex + 2, (uint16_t)CAL_DEFAULT_MAX);
+  this->calMin = CAL_DEFAULT_MIN;
+  this->calMax = CAL_DEFAULT_MAX;
+}
+
+int Fader::getCalMin(){
+  return this->calMin;
+}
+int Fader::getCalMax(){
+  return this->calMax;
 }
