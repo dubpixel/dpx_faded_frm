@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.3] - 2026-11-23
+
+### Fixed
+- Saving the web UI form in a non-sACN mode no longer turns the sACN RX/TX flags off (#2). The sACN panel now carries a hidden `scp` marker, and `applySettings()` only writes EEPROM 151/152 when it is present. Verified on a unit: RX on -> switch to MIDI -> re-save -> switch back to sACN, RX still on (before the fix it was zeroed)
+
+---
+
 ## [1.8.2] - 2026-11-23
 
 ### Added

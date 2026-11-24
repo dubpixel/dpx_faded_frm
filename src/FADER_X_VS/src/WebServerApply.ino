@@ -109,6 +109,7 @@ boolean applySettings(EthernetClient*client, String*b){
 
   int x1 = containsParam(b, "x1");
 
+  int scp = containsParam(b, "scp"); // present only when the sACN panel was part of the submitted form
   int sc1 = containsParam(b, "sc1");
   int sc2 = containsParam(b, "sc2");
   int sc3 = containsParam(b, "sc3");
@@ -322,8 +323,12 @@ boolean applySettings(EthernetClient*client, String*b){
   }
 
   // sACN Settings
-  EEPROM.write(151, sc1 ? 1 : 0);
-  EEPROM.write(152, sc2 ? 1 : 0);
+  // The sACN panel only renders in sACN mode. Without the marker the RX/TX checkboxes simply
+  // were not in the form, so leave the stored flags alone (issue #2).
+  if(scp){
+    EEPROM.write(151, sc1 ? 1 : 0);
+    EEPROM.write(152, sc2 ? 1 : 0);
+  }
   if(sc3){
     byte u = getParameter(b, sc3).toInt();
     EEPROM.write(153, (u >= 1) ? u : 1);

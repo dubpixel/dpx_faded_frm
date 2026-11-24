@@ -159,6 +159,7 @@ String xAirTemplate = "<table class='block mode'>"
 
 String sacnTemplate = "<table class='block mode'>"
   "<tr><th colspan='3'>&#11153;&nbsp;&nbsp; sACN Mode</th></tr>"
+  "<input type='hidden' name='scp' value='1'>" // marks that the sACN panel was in the form, so unchecked RX/TX boxes mean \"off\", not \"panel absent\"
   "<tr><td>RX (Receive)</td><td><input type='checkbox' name='sc1' {sc1}></td>"
     "<td class='note'>Incoming sACN drives fader motors</td></tr>"
   "<tr><td>TX (Transmit)</td><td><input type='checkbox' name='sc2' {sc2}></td>"
