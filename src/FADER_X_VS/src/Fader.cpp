@@ -39,6 +39,10 @@ boolean firstSetup = true;
 #define TEST_MAX_CMD_MS 500
 #define EaseSpeed 400.0
 
+// After the motor last drove, ignore "touch" for this long: the fader is still coasting and
+// settling, and that motion used to be mistaken for a finger, which cancelled the move.
+#define TOUCH_LOCKOUT_MS 250
+
 Fader::Fader(int r, int realIndex){
   this->readPin = r;
   this->realIndex = realIndex;
@@ -90,6 +94,7 @@ void Fader::loop(){
     if(mils < this->testUntil && mils-this->testRunStart < TEST_MAX_RUN_MS){
       analogWrite(this->motorPinA, this->testDir==1 ? this->testSpeed : 0);
       analogWrite(this->motorPinB, this->testDir==2 ? this->testSpeed : 0);
+      this->lastMotorEvent = mils;   // keeps the touch lockout going while the test drives
     }else{
       analogWrite(this->motorPinA, 0);
       analogWrite(this->motorPinB, 0);
@@ -128,11 +133,19 @@ void Fader::loop(){
 
 
 
+  // True while the motor has just been driving (see TOUCH_LOCKOUT_MS).
+  boolean touchLockout = (mils-this->lastMotorEvent) <= TOUCH_LOCKOUT_MS;
+
   switch(this->mode){
     
     case FMODE_Rest:
       
-      if(abs(this->rawPosition-analogRead(this->readPin))>globalTouchSensitivity){
+      // While the motor has just been driving, track the wiper instead of treating its motion as a touch.
+      if(touchLockout){
+        this->rawPosition = analogRead(this->readPin);
+      }
+
+      if(!touchLockout && abs(this->rawPosition-analogRead(this->readPin))>globalTouchSensitivity){
         setMode(FMODE_Touch); 
         
       }else if((distanceToTarget>6 && this->lastTarget!=target) || distanceToTarget>20){

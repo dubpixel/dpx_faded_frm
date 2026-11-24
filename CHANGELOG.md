@@ -54,6 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - After saving settings the unit ran sACN mode (11) instead of the stored mode until power-cycled. `newSettings()` set `globalMode = 11` to trigger the startup dance, which was valid before 11 became `OP_sACN`; it now uses `OP_Dance`. Affects every mode (the configured protocol did not run after a save), explains faders being pulled back to a cached sACN value after a motor-test drive, and unblocks modes numbered above 11
 
+## [1.8.9] - 2026-11-23
+
+### Fixed
+- Faders wiggled, stopped short of their target and flipped into Touch mode after any motor move. The motor's own motion and coasting was detected as a finger, and touch handling then overwrote the target with the current position, cancelling the move. Touch detection is now ignored for 250 ms after the motor last drove (and the wiper is tracked during that window). Measured on a unit with a single OSC command and transmit off: 6-14 direction reversals and 9-14 Touch samples per move before; see the changelog entry for the measured result after
+
 ---
 
 ## [1.8.1] - 2026-11-23
