@@ -204,7 +204,13 @@ The live fader position ticker at the bottom of the page polls `/fader` JSON eve
 | 153 | 1 | sACN universe (1–255, default 1) |
 | 154 | 1 | sACN TX priority (1–200, default 100) |
 
-**Next free addresses**: 155+
+| 190 | 1 | Raw OSC receive enable (default 1) |
+| 191 | 1 | Raw OSC transmit enable (default 1) |
+| 192 | 1 | Raw OSC send format: 0 float 0-1, 1 int 0-1023, 2 int 0-255 |
+| 193–194 | 2 | OSC page-control UDP port (uint16, default 29979) |
+| 195–210 | 16 | Raw OSC address prefix (NUL padded, default `/fader`) |
+
+**Next free addresses**: 155+ (the calibration branch uses 155–186); 211+ otherwise
 
 ---
 

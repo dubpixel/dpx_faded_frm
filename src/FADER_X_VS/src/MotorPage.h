@@ -20,7 +20,6 @@ static const char motorPage[] = R"HTML(<body>
 <p class='note' id='info'>connecting...</p>
 <p>Speed (PWM): <input id='spd' type='range' min='60' max='255' value='150' style='width:300px'> <span id='sv'>150</span></p>
 </div>
-<div style='padding:0 20px;'><p class='note' id='pagebox'></p></div>
 <table><thead><tr><th>Fader</th><th>Pins A / B</th><th>Position</th><th>Drive</th><th>State</th></tr></thead><tbody id='rows'></tbody></table>
 <script>
 var busy=false,curT=null,curF=-1;
@@ -34,10 +33,6 @@ function build(){
 }
 function show(j){
   document.getElementById('info').textContent='Board revision '+j.rev+' - rotated: '+(j.rot?'yes':'no');
-  var host=location.hostname;
-  document.getElementById('pagebox').innerHTML='<b>Fader page: '+j.pg+' of 4.</b> Change it from another device with '
-    +'OSC (UDP) <u>/page N</u> (N = 1-4, integer) to <u>'+host+':29979</u> - '+(j.po?'enabled':'<b>disabled</b> (tick Use OSC in the page settings)')
-    +' - or MIDI Program Change 1-4 on channel '+j.pc+' - '+(j.pm?'enabled':'<b>disabled</b> (tick Use MIDI)')+'.';
   for(var i=0;i<8;i++){
     var f=j.f[i],dis=(f.m<0);
     document.getElementById('p'+i).textContent=f.a+' / '+f.b;

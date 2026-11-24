@@ -110,6 +110,12 @@ boolean applySettings(EthernetClient*client, String*b){
   int x1 = containsParam(b, "x1");
 
   int scp = containsParam(b, "scp"); // present only when the sACN panel was part of the submitted form
+  int ocp = containsParam(b, "ocp"); // present only when the OSC (raw) panel was in the form
+  int oc1 = containsParam(b, "oc1");
+  int oc2 = containsParam(b, "oc2");
+  int oc3 = containsParam(b, "oc3");
+  int oc4 = containsParam(b, "oc4");
+  int p3 = containsParam(b, "p3");   // OSC page-control port
   int sc1 = containsParam(b, "sc1");
   int sc2 = containsParam(b, "sc2");
   int sc3 = containsParam(b, "sc3");
@@ -336,6 +342,37 @@ boolean applySettings(EthernetClient*client, String*b){
   if(sc4){
     byte p = getParameter(b, sc4).toInt();
     EEPROM.write(154, (p >= 1 && p <= 200) ? p : 100);
+  }
+
+  // Raw OSC settings. Only when the panel was in the form, so saving from another mode keeps them.
+  if(ocp){
+    EEPROM.write(190, oc1 ? 1 : 0);
+    EEPROM.write(191, oc2 ? 1 : 0);
+    if(oc4){
+      byte f = getParameter(b, oc4).toInt();
+      EEPROM.write(192, f <= 2 ? f : 0);
+    }
+    if(oc3){
+      String p = urlDecode(getParameter(b, oc3));
+      p.trim();
+      boolean ok = p.length() >= 2 && p.length() <= 16 && p[0] == '/' && p[p.length() - 1] != '/';
+      for(unsigned int i = 0; ok && i < p.length(); i++){
+        char c = p[i];
+        ok = isalnum(c) || c == '/' || c == '_' || c == '-' || c == '.';
+      }
+      if(!ok){ p = "/fader"; }   // invalid prefix: fall back to the default
+      for(byte i = 0; i < 16; i++){
+        EEPROM.write(195 + i, i < p.length() ? p[i] : 0);
+      }
+    }
+  }
+
+  // OSC page-control port (any mode)
+  if(p3){
+    long pp = getParameter(b, p3).toInt();
+    if(pp >= 1 && pp <= 65535){
+      EEPROM.put(193, (uint16_t)pp);
+    }
   }
 
   // Channels

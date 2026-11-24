@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.10.0] - 2026-11-23
+
+### Added
+- **OSC (raw) operation mode** (`OP_OSC = 12`, `RawOSC.h/.cpp`): a generic OSC mode for disguise d3, Companion, Max and the like. Receive: `<prefix>/N` moves fader channel N (float 0-1, or int 0-1023, or 0-255 when the send format is 0-255; a non-zero float wins). Transmit: touching a fader sends `<prefix>/N` to the OSC Destination IP and Port. `/page N` is also accepted on the Receive Port. Settings: receive and transmit enables, address prefix (default `/fader`), send format (float 0-1 / int 0-1023 / int 0-255). Ports use the existing **Receive Port** and **OSC Destination IP / Port** fields
+  - EEPROM 190-210: rx, tx, format, page port (uint16 at 193), prefix (16 bytes at 195). Saving from another mode leaves them alone (marker field `ocp`, same approach as #2)
+- **OSC page port is now editable** (was fixed at 29979): new "OSC Page Port" field; the page-control box on the main page also shows the live active page and the OSC / MIDI hook. Removed from the `/motor` page, where it was first added
+- `SUBVERSION` 7 -> 10: units factory-reset on first boot of this firmware
+
+### Changed
+- `htmlBuf` 9000 -> 12000 bytes: the config page was already 8.3 KB in MIDI mode and the new panel would overflow it
+
+---
+
 ## [1.8.6] - 2026-11-23
 
 ### Added

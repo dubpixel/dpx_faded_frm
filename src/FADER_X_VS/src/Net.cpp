@@ -53,8 +53,16 @@ void Net::setup(){
     globalWebServer.begin();
     Serial.println("Started Web Server");
     
-    globalUDP.begin(29979);
-    Serial.println("Started OSC Server :29979");
+    // OSC page-control port (default 29979, editable in the web UI). In raw OSC mode /page is
+    // also accepted on the Receive Port, so skip this socket if both are the same port.
+    extern unsigned short globalOSCPagePort;
+    extern byte globalMode;
+    globalUDP.stop();
+    if(!(globalMode == 12 && this->IP_SelfPort == globalOSCPagePort)){
+      globalUDP.begin(globalOSCPagePort);
+      Serial.print("Started OSC page server :");
+      Serial.println(globalOSCPagePort);
+    }
     
   }
 

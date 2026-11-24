@@ -43,6 +43,7 @@ String bodyTemplate = "<body>"
     "<option value='9' {op-9}>X Air/MR</option>"
     "<option value='10' {op-10}>Dance</option>"
     "<option value='11' {op-11}>sACN</option>"
+    "<option value='12' {op-12}>OSC (raw)</option>"
   "</select></td><td></td></tr>"
 "</table>";
 
@@ -112,7 +113,25 @@ String controlTemplate = "<table class='block'>"
   "<tr><th colspan='3'>Page Selection</th></tr>"
   "<tr><td>Use MIDI</td><td><input type='checkbox' name='p0' {page-MIDI-en}></td><td class='note'>Change the active Fader Page using MIDI Program Change</td></tr>"
   "<tr><td>Page MIDI Channel</td><td><input type='number' value='{page-MIDI}' name='p1' min='1' max='16'></td><td></td>"
-  "<tr><td>Use OSC</td><td><input type='checkbox' name='p2' {page-OSC}></td><td class='note'>Change the active Fader Page by sending udp OSC <u>/page {x}</u> to <u>{osc-ip}:29979</u></td></tr>"
+  "<tr><td>Use OSC</td><td><input type='checkbox' name='p2' {page-OSC}></td><td class='note'>Change the active Fader Page by sending udp OSC <u>/page N</u> (N = 1-4, integer) to <u>{osc-ip}:{page-OSC-port}</u>. In OSC (raw) mode /page is also accepted on the Receive Port.</td></tr>"
+  "<tr><td>OSC Page Port</td><td><input type='number' name='p3' value='{page-OSC-port}' min='1' max='65535'></td><td class='note'>UDP port for /page (default 29979)</td></tr>"
+  "<tr><td>Active page</td><td id='pgnow'>{page-now} of 4</td><td class='note'>Live. Changes with MIDI Program Change, OSC /page, or from other software.</td></tr>"
+"</table>";
+
+String oscTemplate = "<table class='block mode'>"
+  "<tr><th colspan='3'>&#11153;&nbsp;&nbsp; OSC Mode (raw)</th></tr>"
+  "<input type='hidden' name='ocp' value='1'>"
+  "<tr><td>Receive</td><td><input type='checkbox' name='oc1' {oc1}></td>"
+    "<td class='note'>Incoming OSC &lt;prefix&gt;/N moves fader channel N: float 0-1, or int 0-1023 (0-255 if the send format is 0-255)</td></tr>"
+  "<tr><td>Transmit</td><td><input type='checkbox' name='oc2' {oc2}></td>"
+    "<td class='note'>Touching a fader sends OSC &lt;prefix&gt;/N to the OSC Destination IP and Port above</td></tr>"
+  "<tr><td>Address prefix</td><td><input name='oc3' value='{oc3}' maxLength='16'></td>"
+    "<td class='note'>Default /fader gives /fader/1, /fader/2 ... N is the fader's channel number. Ports: Receive Port and OSC Destination above</td></tr>"
+  "<tr><td>Send format</td><td><select name='oc4'>"
+    "<option value='0' {oc4-0}>float 0-1</option>"
+    "<option value='1' {oc4-1}>int 0-1023</option>"
+    "<option value='2' {oc4-2}>int 0-255</option></select></td>"
+    "<td class='note'>Format of the values the unit sends. Incoming floats are always read as 0-1</td></tr>"
 "</table>";
 
 String midiTemplate = "<table class='block mode'>"
@@ -194,10 +213,15 @@ String footerTemplate = "</form>"
 "}"
 "});"
 "}, 100);"
+"setInterval(function(){"
+"fetch('/motor?st=1').then(function(r){return r.json()}).then(function(d){"
+"var e=document.getElementById('pgnow');if(e){e.textContent=d.pg+' of 4';}"
+"}).catch(function(){});"
+"}, 1000);"
 "</script>"
 "</body></html>";
 
-char htmlBuf[9000];
+char htmlBuf[12000]; // config page is ~8.3 KB in MIDI mode; the OSC panel adds ~1 KB
 
 char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
@@ -444,6 +468,7 @@ void generateIndex(){
     case OP_X32:temp.concat(x32Template);break;
     case OP_XAIR:temp.concat(xAirTemplate);break;
     case OP_sACN:temp.concat(sacnTemplate);break;
+    case OP_OSC:temp.concat(oscTemplate);break;
   }
 
   temp.concat(networkingTemplate);
@@ -589,6 +614,7 @@ void generateIndex(){
     case 9:temp.replace("{op-9}", "selected");break;
     case 10:temp.replace("{op-10}", "selected");break;
     case 11:temp.replace("{op-11}", "selected");break;
+    case 12:temp.replace("{op-12}", "selected");break;
   }
   
   temp.replace("{op-1}", "");
@@ -600,6 +626,7 @@ void generateIndex(){
   temp.replace("{op-9}", "");
   temp.replace("{op-10}", "");
   temp.replace("{op-11}", "");
+  temp.replace("{op-12}", "");
 
   temp.replace("{tok1}", letters[random(0, 36)]);
   temp.replace("{tok2}", letters[random(0, 36)]);
@@ -619,11 +646,37 @@ void generateIndex(){
   }
 
   temp.replace("{osc-ip}", LocalIPBuf);
+  temp.replace("{page-OSC-port}", String(globalOSCPagePort));
+  temp.replace("{page-now}", String(globalPage + 1));
+
+  temp.replace("{oc1}", rawosc.rxEnable ? "checked" : "");
+  temp.replace("{oc2}", rawosc.txEnable ? "checked" : "");
+  temp.replace("{oc3}", rawosc.prefix);
+  temp.replace("{oc4-0}", rawosc.format == 0 ? "selected" : "");
+  temp.replace("{oc4-1}", rawosc.format == 1 ? "selected" : "");
+  temp.replace("{oc4-2}", rawosc.format == 2 ? "selected" : "");
 
   temp.toCharArray(htmlBuf, temp.length()+1);
 
 }
 
+
+// Decodes %XX and '+' from a form value (browsers send "/fader" as "%2Ffader").
+String urlDecode(String s){
+  String out = "";
+  for(unsigned int i = 0; i < s.length(); i++){
+    char c = s[i];
+    if(c == '+'){
+      out += ' ';
+    }else if(c == '%' && i + 2 < s.length() + 0 && isxdigit(s[i+1]) && isxdigit(s[i+2])){
+      out += (char)strtol(s.substring(i + 1, i + 3).c_str(), NULL, 16);
+      i += 2;
+    }else{
+      out += c;
+    }
+  }
+  return out;
+}
 
 String getParameter(String*buf, int start){
   int end = buf->indexOf("&", start);
