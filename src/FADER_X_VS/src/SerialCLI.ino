@@ -20,6 +20,15 @@ static char cliBuf[CLI_BUF_LEN];
 static byte cliLen = 0;
 static boolean cliHeartbeatOn = false;
 
+// "drive" runs one motor for a bounded time. The command is re-armed every loop so
+// Fader::testDrive()'s 300 ms deadman still applies if the loop ever stalls.
+#define CLI_MAX_DRIVE_MS 3000
+#define CLI_DEFAULT_DRIVE_MS 500
+static int cliDriveFader = -1;            // 0-7, or -1 when idle
+static int cliDriveDir = 0;               // 1 = pin A, 2 = pin B
+static int cliDriveSpeed = 0;             // PWM 0-255
+static unsigned long cliDriveUntil = 0;   // millis() when the drive ends
+
 static Fader* const cliFaders[8] = {&fader1, &fader2, &fader3, &fader4, &fader5, &fader6, &fader7, &fader8};
 
 static const char* cliModeName(int m){
@@ -84,12 +93,53 @@ static void cliHelp(){
   Serial.println("commands:");
   Serial.println("  status              dump firmware, network and fader state");
   Serial.println("  heartbeat on|off    one status line every 10 s (off at boot)");
+  Serial.println("  drive <1-8> <A|B> <speed 0-255> [ms]");
+  Serial.println("                      run a motor on pin A or B (default 500 ms, max 3000 ms)");
+  Serial.println("  stop                stop any motor drive");
   Serial.println("  help                this list");
 }
 
 // Called from serialHeartbeat() every 10 s.
 void serialCLIHeartbeat(){
   if(cliHeartbeatOn){ cliStatusLine(); }
+}
+
+// Stops the active drive (if any) and hands the fader back to normal operation.
+static void cliStopDrive(){
+  if(cliDriveFader >= 0){
+    cliFaders[cliDriveFader]->testDrive(0, 0, 0);
+    cliDriveFader = -1;
+  }
+}
+
+static void cliDrive(){
+  char *fArg = strtok(NULL, " \t");
+  char *dArg = strtok(NULL, " \t");
+  char *sArg = strtok(NULL, " \t");
+  char *mArg = strtok(NULL, " \t");
+
+  int f = fArg ? atoi(fArg) : 0;
+  char d = dArg ? toupper(dArg[0]) : 0;
+  if(f < 1 || f > 8 || (d != 'A' && d != 'B') || !sArg){
+    Serial.println("usage: drive <1-8> <A|B> <speed 0-255> [ms]");
+    return;
+  }
+
+  int speed = constrain(atoi(sArg), 0, 255);
+  int ms = mArg ? constrain(atoi(mArg), 50, CLI_MAX_DRIVE_MS) : CLI_DEFAULT_DRIVE_MS;
+
+  cliStopDrive();
+  if(!cliFaders[f - 1]->testDrive(d == 'A' ? 1 : 2, speed, 300)){
+    Serial.printf("fader %i is disabled (no wiper detected), not driving\n", f);
+    return;
+  }
+
+  cliDriveFader = f - 1;
+  cliDriveDir = (d == 'A') ? 1 : 2;
+  cliDriveSpeed = speed;
+  cliDriveUntil = millis() + ms;
+  Serial.printf("driving fader %i pin %c (pin %i) at PWM %i for %i ms\n", f, d,
+    d == 'A' ? cliFaders[f - 1]->getMotorPinA() : cliFaders[f - 1]->getMotorPinB(), speed, ms);
 }
 
 static void cliRun(char *line){
@@ -107,6 +157,13 @@ static void cliRun(char *line){
     else{ Serial.println("usage: heartbeat on|off"); return; }
     Serial.printf("heartbeat %s\n", cliHeartbeatOn ? "on" : "off");
 
+  }else if(!strcmp(cmd, "drive")){
+    cliDrive();
+
+  }else if(!strcmp(cmd, "stop")){
+    cliStopDrive();
+    Serial.println("stopped");
+
   }else if(!strcmp(cmd, "help") || !strcmp(cmd, "?")){
     cliHelp();
 
@@ -117,6 +174,17 @@ static void cliRun(char *line){
 
 // Non-blocking: collects characters until newline, then runs the line.
 void serialCLILoop(){
+  // Keep an active drive alive until its time is up, then release the fader.
+  if(cliDriveFader >= 0){
+    if(millis() < cliDriveUntil){
+      cliFaders[cliDriveFader]->testDrive(cliDriveDir, cliDriveSpeed, 300);
+    }else{
+      Fader *f = cliFaders[cliDriveFader];
+      cliStopDrive();
+      Serial.printf("drive done, position %i (raw %i)\n", f->getPositionTrimmed(), f->getRawPosition());
+    }
+  }
+
   while(Serial.available() > 0){
     char c = Serial.read();
 
