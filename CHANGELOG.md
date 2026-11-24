@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.9.0] - 2026-11-23
+
+### Added
+- **Per-fader wiper calibration** (addresses #5). Each fader now maps its own raw end-stop readings to 0..1023 instead of the fixed 300..3900; ranges are stored in EEPROM 155-186 (default 300/3900)
+  - `Calibrate.ino`: non-blocking procedure that drives a fader gently (PWM 120) into each end stop, detects the stall, and stores the min/max. Calibrates enabled faders one at a time; disabled faders are refused; a bad span (<1500 counts) or a missing end stop is reported and nothing is saved. Uses the motor-test override, so the deadman and 3 s cap still apply
+  - Serial: `calibrate <1-8|all>`, `calibrate show`, `calibrate reset <1-8|all>`; `stop` aborts; `status` shows each fader's range
+  - `/motor` page: per-fader Cal button, Calibrate all, Stop calibration, live ranges and progress message; JSON gains `cal`, `msg`, `cn`, `cx`
+- `tools/bench_test.py --calibrate` (and a GUI group): runs the calibration and verifies stored ranges, that both ends read ~0 and ~1023, and no Touch latch. **It writes to the unit's EEPROM.** `mock_device.py` models calibration
+- `SUBVERSION` 7 -> 8: units factory-reset on first boot of this firmware
+
+---
+
 ## [1.8.1] - 2026-11-23
 
 ### Fixed
