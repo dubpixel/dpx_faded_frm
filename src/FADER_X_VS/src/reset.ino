@@ -179,7 +179,9 @@ void newSettings(){
   if(globalFirstBoot){
     globalMode = EEPROM.read(24);
   }else{
-    globalMode = 11;
+    // Run the startup dance after a settings change; danceLoop() then restores EEPROM[24].
+    // This was the literal 11, which became OP_sACN and so skipped the dance and the restore.
+    globalMode = OP_Dance;
   }
   globalFirstBoot = false;
   unpauseAllFaders();
