@@ -220,6 +220,7 @@ void loop() {
   }
 
   serialCLILoop(); // serial commands: status, heartbeat, drive (SerialCLI.ino)
+  calibrateLoop(); // fader calibration state machine (Calibrate.ino)
 
   if(millis() - lastSerialLog > 10000){
     lastSerialLog = millis();

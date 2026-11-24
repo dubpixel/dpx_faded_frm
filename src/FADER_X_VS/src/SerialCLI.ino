@@ -80,12 +80,13 @@ static void cliStatus(){
       sacnRxEnable ? "on" : "off", sacnTxEnable ? "on" : "off", sacnUniverse, sacnPriority);
   }
 
-  Serial.println("fader  ch   pos   raw  state     pins");
+  Serial.println("fader  ch   pos   raw  state     pins   cal min..max");
   for(byte i = 0; i < 8; i++){
     Fader *f = cliFaders[i];
-    Serial.printf("  %i   %3i  %4i  %4i  %-8s  %2i/%-2i%s\n",
+    Serial.printf("  %i   %3i  %4i  %4i  %-8s  %2i/%-2i  %4i..%-4i%s\n",
       i + 1, f->getChannel(), f->getPositionTrimmed(), f->getRawPosition(),
       cliModeName(f->getMode()), f->getMotorPinA(), f->getMotorPinB(),
+      f->getCalMin(), f->getCalMax(),
       f->isTesting() ? "  [test]" : "");
   }
   Serial.println("------------------------");
@@ -97,7 +98,10 @@ static void cliHelp(){
   Serial.println("  heartbeat on|off    one status line every 10 s (off at boot)");
   Serial.println("  drive <1-8> <A|B> <speed 0-255> [ms]");
   Serial.println("                      run a motor on pin A or B (default 500 ms, max 3000 ms)");
-  Serial.println("  stop                stop any motor drive");
+  Serial.println("  stop                stop any motor drive or calibration");
+  Serial.println("  calibrate <1-8|all> find each fader's end stops and store its range");
+  Serial.println("  calibrate show      print stored ranges");
+  Serial.println("  calibrate reset <1-8|all>   restore the stock 300..3900 range");
   Serial.println("  help                this list");
 }
 
@@ -130,6 +134,10 @@ static void cliDrive(){
   int speed = constrain(atoi(sArg), 0, 255);
   int ms = mArg ? constrain(atoi(mArg), 50, CLI_MAX_DRIVE_MS) : CLI_DEFAULT_DRIVE_MS;
 
+  if(calibrationActive() >= 0){
+    Serial.println("busy: calibration running (use 'stop')");
+    return;
+  }
   cliStopDrive();
   if(!cliFaders[f - 1]->testDrive(d == 'A' ? 1 : 2, speed, 300)){
     Serial.printf("fader %i is disabled (no wiper detected), not driving\n", f);
@@ -142,6 +150,49 @@ static void cliDrive(){
   cliDriveUntil = millis() + ms;
   Serial.printf("driving fader %i pin %c (pin %i) at PWM %i for %i ms\n", f, d,
     d == 'A' ? cliFaders[f - 1]->getMotorPinA() : cliFaders[f - 1]->getMotorPinB(), speed, ms);
+}
+
+// Parses "all" -> 8, "1".."8" -> 0..7; returns -1 if invalid.
+static int cliFaderArg(const char *a){
+  if(!a){ return -1; }
+  if(!strcasecmp(a, "all")){ return 8; }
+  int n = atoi(a);
+  return (n >= 1 && n <= 8) ? n - 1 : -1;
+}
+
+static void cliCalibrate(){
+  char *a = strtok(NULL, " \t");
+
+  if(a && !strcasecmp(a, "show")){
+    for(byte i = 0; i < 8; i++){
+      Serial.printf("fader %i: min %4i max %4i%s\n", i + 1, cliFaders[i]->getCalMin(), cliFaders[i]->getCalMax(),
+        cliFaders[i]->getMode() == -1 ? "  (disabled)" : "");
+    }
+    return;
+  }
+
+  if(a && !strcasecmp(a, "reset")){
+    if(calibrationActive() >= 0){ Serial.println("busy: calibration running (use 'stop')"); return; }
+    int t = cliFaderArg(strtok(NULL, " \t"));
+    if(t < 0){ Serial.println("usage: calibrate reset <1-8|all>"); return; }
+    for(byte i = 0; i < 8; i++){
+      if(t == 8 || t == i){ cliFaders[i]->resetCalibration(); }
+    }
+    Serial.println("calibration reset to 300..3900");
+    return;
+  }
+
+  int t = cliFaderArg(a);
+  if(t < 0){
+    Serial.println("usage: calibrate <1-8|all> | calibrate show | calibrate reset <1-8|all>");
+    return;
+  }
+  cliStopDrive();
+  if(calibrateStart(t)){
+    Serial.println("calibration started: the motor(s) will run into both end stops. 'stop' aborts.");
+  }else{
+    Serial.println(calibrationMessage());
+  }
 }
 
 static void cliRun(char *line){
@@ -162,8 +213,12 @@ static void cliRun(char *line){
   }else if(!strcmp(cmd, "drive")){
     cliDrive();
 
+  }else if(!strcmp(cmd, "calibrate") || !strcmp(cmd, "cal")){
+    cliCalibrate();
+
   }else if(!strcmp(cmd, "stop")){
     cliStopDrive();
+    calibrateAbort();
     Serial.println("stopped");
 
   }else if(!strcmp(cmd, "help") || !strcmp(cmd, "?")){
