@@ -1,0 +1,213 @@
+#!/usr/bin/env python3
+# ================================================================================
+# SCRIPT - Simulated FADER_X unit for testing bench_test.py
+# ================================================================================
+# A small fake of the firmware's HTTP and sACN behavior so the test harness can be
+# checked (and run in CI) with no hardware attached.
+# ================================================================================
+# PROJECT: dpx_faded_frm
+# ================================================================================
+#
+# File: tools/mock_device.py
+# Purpose: Mimics /, /motor, /motor?st=1, /motor?f=&d=&s=, /fader, 404, and sACN
+#          receive (unicast to 127.0.0.1:5568), including the firmware's deadman
+#          (300 ms), 3 s continuous-drive cap and disabled-fader lockout.
+# Dependencies: Python 3.7+ standard library
+#
+# This is a model of the documented behavior, not the firmware itself: a pass here
+# proves the harness logic, not the hardware. Keep it in sync with
+# Fader::testDrive() / WebServer.ino when those change.
+#
+# Examples:
+#   tools/mock_device.py --port 8080
+#   tools/mock_device.py --port 8080 --disabled 5,6,7,8 --invert 1,3 --sacn
+#   tools/bench_test.py 127.0.0.1 --port 8080 --motors --travel --sacn --sacn-unicast --yes
+#
+# ================================================================================
+
+import argparse
+import json
+import re
+import socket
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+TEST_CMD_MS = 300       # each web command keeps the motor going this long (deadman)
+TEST_MAX_RUN_S = 3.0    # firmware cap on continuous drive
+MAX_RATE = 700.0        # counts/s at PWM 255
+SLEW_RATE = 500.0       # counts/s when following an sACN target
+
+PINS_A = [0, 2, 4, 6, 8, 10, 24, 28]   # board revision 1 motor pin map
+PINS_B = [1, 3, 5, 7, 9, 12, 25, 29]
+
+
+class Fader(object):
+    def __init__(self, index, disabled, inverted):
+        self.index = index
+        self.disabled = disabled
+        self.inverted = inverted
+        self.pos = 300.0 + 100 * index            # start somewhere mid-travel
+        self.target = None                        # sACN target, None = hold
+        self.test_active = False
+        self.test_dir = 0
+        self.test_speed = 0
+        self.test_until = 0.0
+        self.test_run_start = 0.0
+
+
+class Mock(object):
+    def __init__(self, disabled, inverted, sacn_mode, rev):
+        self.lock = threading.Lock()
+        self.rev = rev
+        self.sacn_mode = sacn_mode
+        self.faders = [Fader(i, (i + 1) in disabled, (i + 1) in inverted) for i in range(8)]
+
+    # -- mirrors Fader::testDrive() ------------------------------------------
+    def test_drive(self, f, direction, speed):
+        fd = self.faders[f]
+        with self.lock:
+            if fd.disabled:
+                return
+            now = time.time()
+            if direction not in (1, 2):
+                fd.test_until = now
+                return
+            if not fd.test_active or now > fd.test_until + 0.3:
+                fd.test_run_start = now
+            fd.test_dir = direction
+            fd.test_speed = max(0, min(255, speed))
+            fd.test_until = now + TEST_CMD_MS / 1000.0
+            fd.test_active = True
+
+    # -- mirrors Fader::loop() override + a crude motor model -----------------
+    def step(self, dt):
+        now = time.time()
+        with self.lock:
+            for fd in self.faders:
+                if fd.disabled:
+                    continue
+                if fd.test_active:
+                    if now < fd.test_until and now - fd.test_run_start < TEST_MAX_RUN_S:
+                        sign = 1 if fd.test_dir == 1 else -1
+                        if fd.inverted:
+                            sign = -sign
+                        fd.pos += sign * fd.test_speed / 255.0 * MAX_RATE * dt
+                    elif now >= fd.test_until:
+                        fd.test_active = False
+                        fd.target = None          # hand back at current position, no chase
+                elif fd.target is not None:
+                    diff = fd.target - fd.pos
+                    if abs(diff) > 8:
+                        fd.pos += max(-SLEW_RATE * dt, min(SLEW_RATE * dt, diff))
+                fd.pos = max(0.0, min(1023.0, fd.pos))
+
+    def status_json(self):
+        with self.lock:
+            entries = []
+            for fd in self.faders:
+                p = int(round(fd.pos))
+                entries.append({"p": p, "r": int(300 + p * 3600 / 1023),
+                                "m": -1 if fd.disabled else 0,
+                                "a": PINS_A[fd.index], "b": PINS_B[fd.index],
+                                "t": 1 if fd.test_active else 0})
+            return json.dumps({"rev": self.rev, "rot": 0, "f": entries}, separators=(",", ":"))
+
+    def fader_json(self):
+        with self.lock:
+            return json.dumps(["%d@%d (%d)" % (fd.index + 1, int(round(fd.pos)), -1 if fd.disabled else 0)
+                               for fd in self.faders])
+
+    def apply_sacn(self, packet, universe=1):
+        """Same validation as lib/SACN/SACN.cpp RX."""
+        if len(packet) < 126 or packet[1] != 0x10:
+            return
+        if packet[4:14] != b"ASC-E1.17\x00":
+            return
+        if ((packet[113] << 8) | packet[114]) != universe:
+            return
+        slot_count = ((packet[123] << 8) | packet[124]) - 1
+        with self.lock:
+            for fd in self.faders:
+                ch = fd.index + 1                      # default channel map: fader n -> channel n
+                if not fd.disabled and ch <= slot_count and 125 + ch < len(packet):
+                    fd.target = packet[125 + ch] * 1023 // 255
+
+
+def make_handler(mock):
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.0"
+
+        def log_message(self, *a):
+            pass
+
+        def reply(self, code, ctype, body):
+            data = body.encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self):
+            u = urlparse(self.path)
+            q = parse_qs(u.query)
+            if u.path == "/":
+                sel = "value='11' selected" if mock.sacn_mode else "value='11'"
+                self.reply(200, "text/html", "<header>FADER_X Configuration<a>Version 1.7.1</a></header>"
+                           "<select><option %s>sACN</option></select>" % sel)
+            elif u.path == "/motor":
+                if "f" in q:
+                    mock.test_drive(int(q["f"][0]), int(q.get("d", ["0"])[0]), int(q.get("s", ["0"])[0]))
+                if u.query:
+                    self.reply(200, "application/json", mock.status_json())
+                else:
+                    self.reply(200, "text/html", "<header>FADER_X Motor Test</header>")
+            elif u.path == "/fader":
+                self.reply(200, "text/html", mock.fader_json())
+            else:
+                self.reply(404, "text/html", "<h1>404 Not Found</h1>")
+    return Handler
+
+
+def parse_list(s):
+    return set(int(x) for x in re.split(r"[,\s]+", s) if x)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Simulated FADER_X unit")
+    ap.add_argument("--port", type=int, default=8080)
+    ap.add_argument("--disabled", default="", help="1-based faders with no wiper, e.g. 5,6,7,8")
+    ap.add_argument("--invert", default="", help="1-based faders wired with reversed polarity, e.g. 1,3")
+    ap.add_argument("--sacn", action="store_true", help="report op mode 11 and accept sACN on 127.0.0.1:5568")
+    ap.add_argument("--rev", type=int, default=1, help="board revision to report")
+    args = ap.parse_args()
+
+    mock = Mock(parse_list(args.disabled), parse_list(args.invert), args.sacn, args.rev)
+
+    def physics():
+        last = time.time()
+        while True:
+            time.sleep(0.01)
+            now = time.time()
+            mock.step(now - last)
+            last = now
+    threading.Thread(target=physics, daemon=True).start()
+
+    if args.sacn:
+        def udp():
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.bind(("127.0.0.1", 5568))
+            while True:
+                data, _ = s.recvfrom(1024)
+                mock.apply_sacn(data)
+        threading.Thread(target=udp, daemon=True).start()
+
+    print("mock FADER_X on http://127.0.0.1:%d  (disabled=%s invert=%s sacn=%s)" %
+          (args.port, args.disabled or "none", args.invert or "none", args.sacn))
+    ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(mock)).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

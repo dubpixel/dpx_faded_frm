@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.1] - 2026-11-23
+
+### Added
+- `tools/bench_test.py`: PC-side bench test harness (web pages and JSON, steady positions, motor polarity, deadman cut-out, disabled-fader lockout, full travel, sACN receive, serial commands)
+- `tools/mock_device.py`: simulated unit so the harness can be verified without hardware
+- `tools/README.md`
+
+---
+
 ## [1.7.0] - 2026-11-23
 
 ### Added
