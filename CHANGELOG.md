@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.1] - 2026-11-23
+
+### Fixed
+- Web UI destination-IP fallback (used when the field isn't a valid address) is now `192.168.1.222`, on the same subnet as the other defaults; it was `10.0.10.120` (#4). The factory-reset destination is unchanged (`192.168.1.120`)
+
+---
+
 ## [1.8.0] - 2026-11-23
 
 ### Added
