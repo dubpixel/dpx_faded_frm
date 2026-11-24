@@ -231,18 +231,33 @@ void serveMotorPage(EthernetClient client){
 
 // Applies an optional drive command, then replies with the status of all 8 faders.
 void serveMotorCommand(EthernetClient client, String line){
+  // Calibration: ?cal=N starts it (N 0-7 = one fader, 8 = all enabled), ?calreset=N restores 300..3900,
+  // ?calstop=1 aborts. Drive commands are ignored while a calibration owns the motors.
+  int cal = queryInt(line, "cal", -1);
+  int calreset = queryInt(line, "calreset", -1);
+  if(queryInt(line, "calstop", 0) == 1){
+    calibrateAbort();
+  }else if(cal >= 0){
+    calibrateStart(cal);
+  }else if(calreset >= 0 && calibrationActive() < 0){
+    for(byte i = 0; i < 8; i++){
+      if(calreset == 8 || calreset == i){ motorTestFaders[i]->resetCalibration(); }
+    }
+  }
+
   int f = queryInt(line, "f", -1);
-  if(f >= 0 && f < 8){
+  if(f >= 0 && f < 8 && calibrationActive() < 0){
     motorTestFaders[f]->testDrive(queryInt(line, "d", 0), queryInt(line, "s", 0), 300);
   }
 
-  char js[900];
-  int n = snprintf(js, sizeof(js), "{\"rev\":%i,\"rot\":%i,\"f\":[", globalMotherboardRevision, globalRotated ? 1 : 0);
+  char js[1300];
+  int n = snprintf(js, sizeof(js), "{\"rev\":%i,\"rot\":%i,\"cal\":%i,\"msg\":\"%s\",\"f\":[",
+    globalMotherboardRevision, globalRotated ? 1 : 0, calibrationActive(), calibrationMessage());
   for(byte i = 0; i < 8 && n < (int)sizeof(js); i++){
     Fader *fd = motorTestFaders[i];
-    n += snprintf(js + n, sizeof(js) - n, "%s{\"p\":%i,\"r\":%i,\"m\":%i,\"a\":%i,\"b\":%i,\"t\":%i}",
+    n += snprintf(js + n, sizeof(js) - n, "%s{\"p\":%i,\"r\":%i,\"m\":%i,\"a\":%i,\"b\":%i,\"t\":%i,\"cn\":%i,\"cx\":%i}",
       i ? "," : "", fd->getPositionTrimmed(), fd->getRawPosition(), fd->getMode(),
-      fd->getMotorPinA(), fd->getMotorPinB(), fd->isTesting() ? 1 : 0);
+      fd->getMotorPinA(), fd->getMotorPinB(), fd->isTesting() ? 1 : 0, fd->getCalMin(), fd->getCalMax());
   }
   if(n < (int)sizeof(js)){ snprintf(js + n, sizeof(js) - n, "]}"); }
 
