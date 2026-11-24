@@ -6,9 +6,18 @@ Bench-test helpers for the FADER_X firmware. Python 3.7+, standard library only
 | File | What it is |
 |------|------------|
 | `bench_test.py` | Hardware-in-the-loop tests run from a PC against a real unit |
+| `bench_gui.py` | Local web GUI over the same tests: live faders, hold-to-drive, results, Emergency stop |
 | `mock_device.py` | A simulated unit (HTTP + sACN) so the harness can be checked with no hardware |
 
-## Run against a real unit
+## GUI
+
+```bash
+tools/bench_gui.py        # opens http://127.0.0.1:8765/ in your browser
+```
+
+Binds to localhost only (it can drive motors). Tests that move faders need the confirmation box ticked.
+
+## Run against a real unit (command line)
 
 ```bash
 tools/bench_test.py 192.168.1.222                         # read-only: pages, JSON, steady positions

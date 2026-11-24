@@ -31,6 +31,7 @@ import re
 import socket
 import struct
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -38,6 +39,24 @@ import urllib.request
 MIN_MOVE = 40          # counts a fader must move in a probe to count as "moved"
 SETTLE_S = 0.5         # wait after a stop before reading the final position
 RESULTS = []           # (status, name, detail)
+
+# Hooks used by tools/bench_gui.py. Listeners get ("section", title, "") or
+# ("result", status, "name\x00detail") style tuples via _notify(); ABORT lets the
+# GUI stop a run between motor commands.
+LISTENERS = []
+ABORT = threading.Event()
+
+
+class Aborted(Exception):
+    """Raised inside a test when ABORT is set."""
+
+
+def _notify(kind, a, b="", c=""):
+    for fn in list(LISTENERS):
+        try:
+            fn(kind, a, b, c)
+        except Exception:
+            pass
 
 
 # ------------------------------------------------------------------------------
@@ -49,6 +68,7 @@ def record(status, name, detail=""):
     tag = {"PASS": "PASS", "FAIL": "FAIL", "SKIP": "skip", "INFO": "info"}[status]
     print("  [%s] %s%s" % (tag, name, (" - " + detail) if detail else ""))
     sys.stdout.flush()
+    _notify("result", status, name, detail)
 
 
 def check(ok, name, detail=""):
@@ -58,6 +78,7 @@ def check(ok, name, detail=""):
 
 def section(title):
     print("\n== %s" % title)
+    _notify("section", title)
 
 
 # ------------------------------------------------------------------------------
@@ -161,6 +182,9 @@ def hold(dev, f, direction, speed, ms):
     """Re-arms the deadman like the web page does (every 150 ms), then stops."""
     end = time.time() + ms / 1000.0
     while time.time() < end:
+        if ABORT.is_set():
+            dev.drive(f, 0, 0)
+            raise Aborted()
         dev.drive(f, direction, speed)
         time.sleep(0.15)
     dev.drive(f, 0, 0)
@@ -354,6 +378,8 @@ def test_sacn(dev, universe, unicast, iface, tol, timeout_s):
         t0 = time.time()
         reached = {}
         while time.time() - t0 < timeout_s and len(reached) < len(enabled):
+            if ABORT.is_set():
+                raise Aborted()
             seq += 1
             sock.sendto(build_e131(universe, slots, seq), dest)
             time.sleep(0.05)
