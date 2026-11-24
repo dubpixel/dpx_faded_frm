@@ -172,16 +172,16 @@ void resetNetStatic(){ //this is the IP that gets reset when the reset static is
   EEPROM.write(34, 192); // Static IP
   EEPROM.write(35, 168); // Static IP
   EEPROM.write(36, 1);   // Static IP
-  EEPROM.write(37, 130); // Static IP
+  EEPROM.write(37, 222); // Static IP (default 192.168.1.222)
 
   EEPROM.write(38, 255); // Subnet Mask
   EEPROM.write(39, 255); // Subnet Mask
   EEPROM.write(40, 255); // Subnet Mask
   EEPROM.write(41, 0);   // Subnet Mask
 
-  EEPROM.write(42, 10); // Gateway
-  EEPROM.write(43, 0); // Gateway
-  EEPROM.write(44, 10);   // Gateway
+  EEPROM.write(42, 192); // Gateway (on the same /24 as the static IP)
+  EEPROM.write(43, 168); // Gateway
+  EEPROM.write(44, 1);   // Gateway
   EEPROM.write(45, 1);   // Gateway
 }
 void resetNetDHCP(){

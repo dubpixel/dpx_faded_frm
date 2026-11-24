@@ -13,7 +13,7 @@
 
   **need to start writing some documentation. 
     -IP mode can be set while running. push and hold the button for 5 seconds and the information will echo to the serial monitor.
-    -default static IP is 192.168.1.130
+    -default static IP is 192.168.1.222 (gateway 192.168.1.1, subnet 255.255.255.0)
 */
 #include <QNEthernet.h>
 #include <EEPROM.h>
