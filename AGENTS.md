@@ -77,7 +77,7 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 4. **Default network:** static `192.168.1.222`, gateway `192.168.1.1`, dest `192.168.1.120` (upstream docs say `192.168.1.130`). Button 1 (pin 33) held 5 s resets to static; button 2 held 5 s toggles DHCP.
 5. **Motor test page (`/motor`):** `Fader::testDrive()` overrides the state machine for one fader at a time and refuses disabled faders. Keep web page JS in `MotorPage.h`, not a `.ino` — the .ino converter treats `function` lines as C prototypes and breaks the build.
 6. **Serial CLI:** `SerialCLI.ino` reads `Serial` every loop (non-blocking). Keep new commands non-blocking and route motor output through `Fader::testDrive()` so the deadman and disabled-fader lockout apply.
-7. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
+7. **Raw OSC mode (`OP_OSC` = 12):** like sACN it must be dispatched in `loop()` before the `>=OP_Dance` catch-all. Its settings (EEPROM 190-210) are only written when the panel marker `ocp` is in the form. `htmlBuf` is 12000 bytes; check the config page size (`curl / | wc -c`) when adding panels. Ports: Receive Port and OSC Destination IP/Port (existing fields); the page-control port is separate and editable.
 
 ### Common Operations
 
