@@ -63,6 +63,9 @@ void RawOsc::loop(){
 
 void RawOsc::processOSC(OSCMessage msg){
   String addr = msg.getAddress();
+#ifdef FADER_DEBUG
+  Serial.printf("[dbg %lu] raw osc rx addr='%s' int0=%i float0=%f\n", millis(), addr.c_str(), msg.getInt(0), msg.getFloat(0));
+#endif
 
   // Page change works on this port too (same message as the dedicated page port).
   if(addr == "/page"){
