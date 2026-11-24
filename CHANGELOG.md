@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.5.0] - 2026-11-23
+
+### Changed
+- Default static IP is now `192.168.1.222` (was `192.168.1.130`); default gateway is `192.168.1.1` (was `10.0.10.1`, which was outside the subnet). Applies to factory reset, the 5 s static-reset button hold, and the web UI's invalid-entry fallbacks
+- `SUBVERSION` 4 -> 5: **existing units factory-reset on first boot of this firmware**, wiping stored settings so the new defaults apply
+
+### Fixed
+- Docs listed `10.0.10.130` as the default IP; the actual factory default was `192.168.1.130`
+
+---
+
 ## [1.4.1] - 2026-11-02
 
 ### Fixed

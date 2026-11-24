@@ -6,9 +6,9 @@ This document provides operational directives for AI coding assistants (GitHub C
 
 ## PROJECT: dpx_faded_frm
 
-**Status:** v1.4.0 — sACN (E1.31) mode added, `lib/SACN/` promoted to local library ✅
-**Branch:** `feature/add-sacn` (default branch: `main`)
-**Version File:** `VERSION` (currently 1.4.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 4) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
+**Status:** v1.5.0 — sACN (E1.31) mode; default static IP now 192.168.1.222 ✅
+**Branch:** `feature/ip-setup-ux` (default branch: `main`)
+**Version File:** `VERSION` (currently 1.5.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 5) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
 
 ### Architecture (2-minute summary)
 
@@ -74,7 +74,7 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 1. **Dispatch order:** `OP_sACN` (11) > `OP_Dance` (10), so the sACN branch must precede the `>=OP_Dance` check in `loop()`.
 2. **Version mismatch wipes EEPROM:** `EEPROM[0]=='F'` && `EEPROM[8]==MAJOR` && `EEPROM[9]==SUBVERSION` — bumping the firmware version triggers a factory reset on next boot.
 3. **sACN RX guard:** Faders hold position until the first valid packet (`rxHasData`) so a fresh boot doesn't snap motors to zero.
-4. **Default network:** static `10.0.10.130`, dest `10.0.10.120` (upstream docs say `192.168.1.130`). Button 1 (pin 33) held 5 s resets to static; button 2 held 5 s toggles DHCP.
+4. **Default network:** static `192.168.1.222`, gateway `192.168.1.1`, dest `192.168.1.120` (upstream docs say `192.168.1.130`). Button 1 (pin 33) held 5 s resets to static; button 2 held 5 s toggles DHCP.
 5. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
 
 ### Common Operations
