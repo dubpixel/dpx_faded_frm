@@ -162,6 +162,15 @@ def test_web(dev, expect_rev, expect_disabled):
     ch = dev.channels()
     check(len(ch) == 8, "/fader lists 8 channels", str(ch))
 
+    # Let any motion from a previous test finish before judging "at rest".
+    last = None
+    for _ in range(12):
+        cur = [f["p"] for f in dev.status()["f"]]
+        if cur == last:
+            break
+        last = cur
+        time.sleep(0.4)
+
     # Resting positions should be steady for enabled faders (catches noisy/floating inputs).
     samples = [dev.status() for _ in range(6)]
     for i in range(8):
@@ -170,6 +179,13 @@ def test_web(dev, expect_rev, expect_disabled):
         ps = [s["f"][i]["p"] for s in samples]
         check(max(ps) - min(ps) <= 12, "fader %d rest position steady" % (i + 1),
               "range %d..%d" % (min(ps), max(ps)))
+        stuck = all(smp["f"][i]["m"] == 1 for smp in samples)
+        raw = samples[-1]["f"][i]["r"]
+        check(not stuck, "fader %d not stuck in Touch mode at rest" % (i + 1),
+              "stuck in Touch (mode 1) with raw %d - a wiper reading outside 300..3900 can latch Touch "
+              "while a protocol keeps re-asserting a target" % raw if stuck else "")
+        if raw < 300 or raw > 3900:
+            record("INFO", "fader %d wiper outside calibrated range" % (i + 1), "raw %d (firmware maps 300..3900)" % raw)
         time.sleep(0.05)
     return st
 

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `tools/bench_gui.py`: local web GUI for the bench harness (localhost only). Live fader bars with hold-to-drive buttons, one-click test groups, live results table, Emergency stop, copy/download report. Reuses `bench_test.py`, so GUI and CLI run the same tests
 - `bench_test.py`: result listeners and an abort flag (used by the GUI; CLI behavior unchanged)
+- `bench_test.py`: waits for faders to settle before the at-rest checks; new check that fails if a fader is latched in Touch mode at rest, and an info line when a wiper reads outside the firmware's 300..3900 calibration range
 
 ---
 
