@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.0] - 2026-11-23
+
+### Added
+- **Motor test page** at `/motor` (linked from the config page header): hold a Drive A / Drive B button to run a fader's motor at a chosen PWM speed, with live position, the motor pin pair in use, board revision, and per-fader state. Disabled faders (no wiper detected) are locked out
+  - Safety: each command runs the motor for only 300 ms (deadman, page re-sends every 150 ms), output cuts after 3 s of continuous drive, and the fader resumes normal behavior at its current position afterward
+  - `GET /motor?st=1` returns JSON status; `GET /motor?f=N&d=0|1|2&s=0-255` drives fader N (0-7)
+- `Fader::testDrive()` override (bypasses the Rest/Touch/Motor state machine while a test is active)
+- `SUBVERSION` 5 -> 6: units factory-reset on first boot of this firmware (re-set motherboard revision afterward)
+
+---
+
 ## [1.5.0] - 2026-11-23
 
 ### Changed
