@@ -6,9 +6,9 @@ This document provides operational directives for AI coding assistants (GitHub C
 
 ## PROJECT: dpx_faded_frm
 
-**Status:** v1.6.0 — sACN (E1.31) mode; default static IP 192.168.1.222; `/motor` motor test page ✅
-**Branch:** `feature/motor-test-page` (default branch: `main`)
-**Version File:** `VERSION` (currently 1.6.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 6) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
+**Status:** v1.7.0 — sACN (E1.31) mode; default static IP 192.168.1.222; `/motor` test page; serial CLI (`status`, `drive`) ✅
+**Branch:** `feature/serial-cli` (default branch: `main`)
+**Version File:** `VERSION` (currently 1.7.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 7) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
 
 ### Architecture (2-minute summary)
 
@@ -76,7 +76,8 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 3. **sACN RX guard:** Faders hold position until the first valid packet (`rxHasData`) so a fresh boot doesn't snap motors to zero.
 4. **Default network:** static `192.168.1.222`, gateway `192.168.1.1`, dest `192.168.1.120` (upstream docs say `192.168.1.130`). Button 1 (pin 33) held 5 s resets to static; button 2 held 5 s toggles DHCP.
 5. **Motor test page (`/motor`):** `Fader::testDrive()` overrides the state machine for one fader at a time and refuses disabled faders. Keep web page JS in `MotorPage.h`, not a `.ino` — the .ino converter treats `function` lines as C prototypes and breaks the build.
-6. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
+6. **Serial CLI:** `SerialCLI.ino` reads `Serial` every loop (non-blocking). Keep new commands non-blocking and route motor output through `Fader::testDrive()` so the deadman and disabled-fader lockout apply.
+7. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
 
 ### Common Operations
 

@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.0] - 2026-11-23
+
+### Added
+- **Serial command line** (`SerialCLI.ino`, 115200 baud, line-based, non-blocking):
+  - `status` dumps firmware version, uptime, op mode/page/board revision, link, IP/subnet/gateway/DHCP-or-static, destination, MAC, sACN settings (in sACN mode), and per-fader channel/position/raw/state/motor pins
+  - `heartbeat on|off` prints a one-line status every 10 s (off at boot; revives the previously commented-out `serialHeartbeat()`)
+  - `drive <1-8> <A|B> <speed 0-255> [ms]` and `stop` run a motor via `Fader::testDrive()` with the same safety limits as the `/motor` page (deadman, 3 s cap, disabled faders refused)
+  - `help` lists commands
+- `SUBVERSION` 6 -> 7: units factory-reset on first boot of this firmware (re-set motherboard revision afterward)
+
+---
+
 ## [1.6.0] - 2026-11-23
 
 ### Added

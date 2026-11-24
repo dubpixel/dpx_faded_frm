@@ -60,6 +60,7 @@ src/FADER_X_VS/
     ├── Dance.ino           # Startup motor animation
     ├── WebServer.ino       # HTTP GET handler + all HTML template strings
     ├── WebServerApply.ino  # POST /apply handler — parses form, writes EEPROM
+    ├── SerialCLI.ino       # Serial commands: status, heartbeat, drive, stop, help
     ├── MotorPage.h         # HTML/JS for the /motor test page (header, not .ino: converter would parse the JS)
     ├── reset.ino           # newSettings(), factoryReset(), resetNetStatic()
     └── name.c              # Teensy USB device name string
