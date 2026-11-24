@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.7] - 2026-11-23
+
+### Added
+- **OSC (raw) test suite** (`tools/bench_osc.py`; `bench_test.py HOST --osc`, also a GUI group). For firmware 1.10.0+: switches the unit to OSC (raw) mode through its form and checks receive (float 0/1/0.5/0 and ints 1023/0/512), six kinds of bad address and a truncated message are ignored, receive off still allows `/page`, prefix change (including the invalid-prefix fallback), Receive Port change, and `/page` on the page port, on the receive port, out-of-range, and after changing the page port. `--osc-touch` adds an interactive transmit-on-touch check (a human moves a fader). Always restores the original mode, ports and page port
+- `mock_device.py` simulates raw OSC mode, the network and page-port fields, pages, and UDP listeners that re-bind when a port changes
+
+### Fixed
+- `mock_device.py` UDP reader handled about 20 packets a second and fell behind the tester; it now waits on all sockets and drains them
+
+---
+
 ## [1.8.5] - 2026-11-23
 
 ### Added

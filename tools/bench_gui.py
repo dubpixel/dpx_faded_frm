@@ -107,6 +107,9 @@ def run_tests(opts):
             bt.test_lockout(dev, speed)
         if reachable and "travel" in tests:
             bt.test_travel(dev, speed)
+        if reachable and "osc" in tests:
+            import bench_osc
+            bench_osc.run(dev, tol=40)
         if reachable and "sacn" in tests:
             import bench_sacn
             bench_sacn.run(dev, int(opts.get("sacn_universe", 1)), bool(opts.get("sacn_unicast")),
@@ -202,7 +205,7 @@ def make_handler(default_host):
                             return self.json({"error": "a test run is active"}, 409)
                     self.json(dev.drive(int(b["f"]), int(b["d"]), int(b["s"])))
                 elif u.path == "/api/run":
-                    moving = {"motors", "travel", "sacn"} & set(b.get("tests", []))
+                    moving = {"motors", "travel", "sacn", "osc"} & set(b.get("tests", []))
                     if moving and not b.get("confirm"):
                         return self.json({"error": "tick the confirmation box: these tests move the faders"}, 400)
                     with RUN.lock:
@@ -293,6 +296,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
   <div><label><input type="checkbox" id="t_web" checked disabled> Web pages and JSON</label><small>Read only. Always runs.</small></div>
   <div><label><input type="checkbox" id="t_motors"> Motors: polarity, deadman, lockout</label><small>Moves faders.</small></div>
   <div><label><input type="checkbox" id="t_travel"> Full travel</label><small>Drives into the end stops.</small></div>
+  <div><label><input type="checkbox" id="t_osc"> OSC (raw) mode</label><small>Needs firmware 1.10.0+. Switches the unit to OSC mode, tests receive, bad addresses, prefix, ports and /page, then restores it. Moves faders.</small></div>
   <div><label><input type="checkbox" id="t_sacn"> sACN receive</label><small>Unit must be in sACN mode. Moves faders.</small></div>
   <div><label><input type="checkbox" id="t_serial"> Serial commands</label><small>Needs pyserial and the USB cable.</small>
    <select id="ports" style="margin:4px 0 0 22px"><option value="">(port)</option></select></div>
@@ -405,7 +409,7 @@ setInterval(events,400);
 
 $('run').addEventListener('click',function(){
   var tests=['web'];
-  ['motors','travel','sacn','serial'].forEach(function(t){if($('t_'+t).checked)tests.push(t)});
+  ['motors','travel','osc','sacn','serial'].forEach(function(t){if($('t_'+t).checked)tests.push(t)});
   since=0;$('res').innerHTML='<div class="dim">starting...</div>';
   post('/api/run',{host:host(),port:port(),tests:tests,confirm:$('confirm').checked,
     expect_rev:$('erev').value,expect_disabled:$('edis').value,
