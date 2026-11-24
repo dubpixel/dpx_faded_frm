@@ -63,6 +63,11 @@ class Mock(object):
         self.rev = rev
         self.sacn_mode = sacn_mode
         self.faders = [Fader(i, (i + 1) in disabled, (i + 1) in inverted) for i in range(8)]
+        # Settings the web form controls (mirrors the firmware's EEPROM values)
+        self.op = 11 if sacn_mode else 1
+        self.sc_rx, self.sc_tx, self.sc_universe, self.sc_priority = True, False, 1, 100
+        self.t0 = 50
+        self.tx_seq = 0
 
     # -- mirrors Fader::testDrive() ------------------------------------------
     def test_drive(self, f, direction, speed):
@@ -119,8 +124,11 @@ class Mock(object):
             return json.dumps(["%d@%d (%d)" % (fd.index + 1, int(round(fd.pos)), -1 if fd.disabled else 0)
                                for fd in self.faders])
 
-    def apply_sacn(self, packet, universe=1):
+    def apply_sacn(self, packet):
         """Same validation as lib/SACN/SACN.cpp RX."""
+        universe = self.sc_universe
+        if self.op != 11 or not self.sc_rx:
+            return
         if len(packet) < 126 or packet[1] != 0x10:
             return
         if packet[4:14] != b"ASC-E1.17\x00":
@@ -133,6 +141,67 @@ class Mock(object):
                 ch = fd.index + 1                      # default channel map: fader n -> channel n
                 if not fd.disabled and ch <= slot_count and 125 + ch < len(packet):
                     fd.target = packet[125 + ch] * 1023 // 255
+
+
+def build_tx_packet(mock):
+    """638-byte E1.31 packet shaped like lib/SACN/SACN.cpp _buildPacket()."""
+    import struct
+    mock.tx_seq = (mock.tx_seq + 1) & 0xFF
+    pkt = bytearray(638)
+    struct.pack_into(">H", pkt, 0, 0x0010)
+    pkt[4:16] = b"ASC-E1.17\x00\x00\x00"
+    struct.pack_into(">H", pkt, 16, 0x7000 | (638 - 16))
+    struct.pack_into(">I", pkt, 18, 4)
+    pkt[22:38] = b"FDRX" + bytes([0x04, 0xE9, 0xE5, 0x12, 0x34, 0x56]) + bytes(6)
+    struct.pack_into(">H", pkt, 38, 0x7000 | (638 - 38))
+    struct.pack_into(">I", pkt, 40, 2)
+    pkt[44:51] = b"FADER_X"
+    pkt[108] = mock.sc_priority
+    pkt[111] = mock.tx_seq
+    struct.pack_into(">H", pkt, 113, mock.sc_universe)
+    struct.pack_into(">H", pkt, 115, 0x7000 | (638 - 115))
+    pkt[117] = 2
+    pkt[118] = 0xA1
+    struct.pack_into(">H", pkt, 121, 1)
+    struct.pack_into(">H", pkt, 123, 513)
+    return bytes(pkt)
+
+
+def config_page(mock):
+    """The settings form, in the same shape the real page serves (sACN panel only in sACN mode)."""
+    def opt(v, label):
+        return "<option value='%d'%s>%s</option>" % (v, " selected" if mock.op == v else "", label)
+    html = ("<header>FADER_X Configuration<a>Version 1.7.1</a></header>"
+            "<form id='main' method='post' action='/apply'>"
+            "<input value='ABCD' name='sessionToken' type='hidden'>"
+            "<select name='op'>" + opt(1, "MIDI") + opt(3, "QLab") + opt(11, "sACN") + "</select>")
+    if mock.op == 11:
+        html += ("<table><input type='hidden' name='scp' value='1'>"
+                 "<input type='checkbox' name='sc1' %s><input type='checkbox' name='sc2' %s>"
+                 "<input type='number' name='sc3' value='%d'><input type='number' name='sc4' value='%d'></table>"
+                 % ("checked" if mock.sc_rx else "", "checked" if mock.sc_tx else "",
+                    mock.sc_universe, mock.sc_priority))
+    html += "<input type='text' name='t0' value='%d'></form>" % mock.t0
+    return html
+
+
+def apply_form(mock, body):
+    """Mirrors applySettings(): the body must start with sessionToken; scp guards the sACN flags."""
+    if not body.startswith("sessionToken="):
+        return
+    q = parse_qs(body, keep_blank_values=True)
+    with mock.lock:
+        if "op" in q:
+            mock.op = int(q["op"][0])
+        if "t0" in q:
+            mock.t0 = int(q["t0"][0])
+        if "scp" in q:
+            mock.sc_rx = "sc1" in q
+            mock.sc_tx = "sc2" in q
+        if "sc3" in q:
+            mock.sc_universe = max(1, int(q["sc3"][0]))
+        if "sc4" in q:
+            mock.sc_priority = int(q["sc4"][0])
 
 
 def make_handler(mock):
@@ -150,13 +219,23 @@ def make_handler(mock):
             self.end_headers()
             self.wfile.write(data)
 
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(n).decode()
+            if urlparse(self.path).path == "/apply":
+                apply_form(mock, body)
+                self.send_response(303)
+                self.send_header("Location", "/")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            else:
+                self.reply(404, "text/html", "<h1>404 Not Found</h1>")
+
         def do_GET(self):
             u = urlparse(self.path)
             q = parse_qs(u.query)
             if u.path == "/":
-                sel = "value='11' selected" if mock.sacn_mode else "value='11'"
-                self.reply(200, "text/html", "<header>FADER_X Configuration<a>Version 1.7.1</a></header>"
-                           "<select><option %s>sACN</option></select>" % sel)
+                self.reply(200, "text/html", config_page(mock))
             elif u.path == "/motor":
                 if "f" in q:
                     mock.test_drive(int(q["f"][0]), int(q.get("d", ["0"])[0]), int(q.get("s", ["0"])[0]))
@@ -180,7 +259,8 @@ def main():
     ap.add_argument("--port", type=int, default=8080)
     ap.add_argument("--disabled", default="", help="1-based faders with no wiper, e.g. 5,6,7,8")
     ap.add_argument("--invert", default="", help="1-based faders wired with reversed polarity, e.g. 1,3")
-    ap.add_argument("--sacn", action="store_true", help="report op mode 11 and accept sACN on 127.0.0.1:5568")
+    ap.add_argument("--sacn", action="store_true", help="start in sACN mode (RX on) instead of MIDI")
+    ap.add_argument("--tx-port", type=int, default=5570, help="UDP port the simulated sACN transmitter sends to on 127.0.0.1")
     ap.add_argument("--rev", type=int, default=1, help="board revision to report")
     args = ap.parse_args()
 
@@ -195,14 +275,21 @@ def main():
             last = now
     threading.Thread(target=physics, daemon=True).start()
 
-    if args.sacn:
-        def udp():
-            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-            s.bind(("127.0.0.1", 5568))
-            while True:
-                data, _ = s.recvfrom(1024)
-                mock.apply_sacn(data)
-        threading.Thread(target=udp, daemon=True).start()
+    def udp():
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.bind(("127.0.0.1", 5568))
+        while True:
+            data, _ = s.recvfrom(1024)
+            mock.apply_sacn(data)
+    threading.Thread(target=udp, daemon=True).start()
+
+    def transmitter():
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        while True:
+            time.sleep(0.8)
+            if mock.op == 11 and mock.sc_tx:
+                s.sendto(build_tx_packet(mock), ("127.0.0.1", args.tx_port))
+    threading.Thread(target=transmitter, daemon=True).start()
 
     print("mock FADER_X on http://127.0.0.1:%d  (disabled=%s invert=%s sacn=%s)" %
           (args.port, args.disabled or "none", args.invert or "none", args.sacn))

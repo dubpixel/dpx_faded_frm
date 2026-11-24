@@ -505,6 +505,9 @@ def main():
     ap.add_argument("--sacn-universe", type=int, default=1)
     ap.add_argument("--sacn-unicast", action="store_true", help="send sACN unicast to the unit instead of multicast")
     ap.add_argument("--iface", help="local interface IP for multicast (e.g. 192.168.1.120)")
+    ap.add_argument("--sacn-touch", action="store_true", help="also run the interactive transmit-on-touch test (you move a fader)")
+    ap.add_argument("--sacn-listen-port", type=int, default=5568, help="UDP port to listen on for the unit's sACN transmit (default 5568)")
+    ap.add_argument("--sacn-no-join", action="store_true", help="do not join the multicast group (for loopback/mock testing)")
     ap.add_argument("--sacn-tol", type=int, default=40, help="position tolerance in counts (default 40)")
     ap.add_argument("--sacn-timeout", type=float, default=5.0, help="seconds to wait per level (default 5)")
     ap.add_argument("--serial", metavar="PORT", help="serial port for CLI tests (needs pyserial)")
@@ -549,7 +552,9 @@ def main():
             record("FAIL", "motor tests aborted", str(e))
     if reachable and args.sacn:
         try:
-            test_sacn(dev, args.sacn_universe, args.sacn_unicast, args.iface, args.sacn_tol, args.sacn_timeout)
+            import bench_sacn
+            bench_sacn.run(dev, args.sacn_universe, args.sacn_unicast, args.iface, args.sacn_tol,
+                           args.sacn_timeout, args.sacn_listen_port, not args.sacn_no_join, args.sacn_touch)
         except Exception as e:
             record("FAIL", "sACN test aborted", str(e))
     if args.serial:
@@ -567,4 +572,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # bench_sacn.py does `import bench_test`; without this it would load a second copy of this file
+    # and its results/abort flag would not be the ones main() summarizes.
+    sys.modules["bench_test"] = sys.modules[__name__]
     sys.exit(main())

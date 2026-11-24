@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.5] - 2026-11-23
+
+### Added
+- **Full sACN test suite** (`tools/bench_sacn.py`, run with `bench_test.py HOST --sacn` or the GUI sACN group). Switches the unit to sACN mode through its web form, then checks: receive levels (0/255/128/0), bad packets ignored (wrong universe, bad ACN id, truncated), universe setting change; transmit keepalive stream (valid E1.31, universe, priority, source name `FADER_X`, stable `FDRX`+MAC CID, sequence +1, ~800 ms cadence, priority and universe changes on the wire); receive and transmit together. `--sacn-touch` adds an interactive touch-to-transmit check. The unit's original mode and settings are always restored and compared
+- `tools/unit_config.py`: scrape and re-post the unit's settings form the way a browser does (whole form, token first)
+- `mock_device.py` simulates the settings form, `/apply`, op mode, sACN settings and an sACN transmitter
+
+### Fixed
+- `bench_test.py` run as a script loaded itself a second time when `bench_sacn.py` imported it, so sACN results were missing from the summary and exit code
+
+---
+
 ## [1.8.1] - 2026-11-23
 
 ### Fixed
