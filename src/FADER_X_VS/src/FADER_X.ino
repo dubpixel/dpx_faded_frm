@@ -218,6 +218,8 @@ void loop() {
     }
   }
 
+  serialCLILoop(); // serial commands: status, heartbeat, drive (SerialCLI.ino)
+
   if(millis() - lastSerialLog > 10000){
     lastSerialLog = millis();
     serialHeartbeat();
@@ -380,6 +382,7 @@ void setFaderTarget(byte index, int value){
 }
 
 void serialHeartbeat(){
+  serialCLIHeartbeat(); // prints a status line when enabled with the 'heartbeat on' serial command
 //  Serial.print("FADER_X VERSION ");
 //  Serial.print(versionMajor);
 //  Serial.print(".");
