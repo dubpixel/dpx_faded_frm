@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.6] - 2026-11-23
+
+### Added
+- `/motor` page shows the active fader page (1-4) and how to change it from another device: OSC `/page N` (integer 1-4) over UDP to the unit's own address on port 29979, or MIDI Program Change 1-4 on the configured channel, each with an enabled/disabled note. The status JSON gains `pg`, `po`, `pm`, `pc`. This makes the current page readable from outside (for example from Bitfocus Companion) where before it was write-only
+
+---
+
 ## [1.8.4] - 2026-11-23
 
 ### Fixed

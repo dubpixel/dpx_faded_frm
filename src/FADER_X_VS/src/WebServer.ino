@@ -237,8 +237,11 @@ void serveMotorCommand(EthernetClient client, String line){
     motorTestFaders[f]->testDrive(queryInt(line, "d", 0), queryInt(line, "s", 0), 300);
   }
 
-  char js[900];
-  int n = snprintf(js, sizeof(js), "{\"rev\":%i,\"rot\":%i,\"f\":[", globalMotherboardRevision, globalRotated ? 1 : 0);
+  char js[1000];
+  // pg = active fader page (1-4); po / pm = OSC / MIDI page control enabled; pc = MIDI page channel
+  int n = snprintf(js, sizeof(js), "{\"rev\":%i,\"rot\":%i,\"pg\":%i,\"po\":%i,\"pm\":%i,\"pc\":%i,\"f\":[",
+    globalMotherboardRevision, globalRotated ? 1 : 0, globalPage + 1,
+    globalOSCPageControl > 0 ? 1 : 0, globalMIDIPageControl > 0 ? 1 : 0, globalMIDIPageChannel);
   for(byte i = 0; i < 8 && n < (int)sizeof(js); i++){
     Fader *fd = motorTestFaders[i];
     n += snprintf(js + n, sizeof(js) - n, "%s{\"p\":%i,\"r\":%i,\"m\":%i,\"a\":%i,\"b\":%i,\"t\":%i}",
