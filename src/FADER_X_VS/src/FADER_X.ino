@@ -109,6 +109,7 @@ void setup() {
   
   delay(100);
   Serial.println("Powered On");
+  Serial.println("Type 'help' for serial commands (status, drive, heartbeat)");
 
   if(EEPROM.read(0)!='F' || EEPROM.read(8)!=MAJOR || EEPROM.read(9)!=SUBVERSION){
     Serial.println("Factory Reset");

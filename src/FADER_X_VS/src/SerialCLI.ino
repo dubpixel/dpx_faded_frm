@@ -18,6 +18,8 @@
 
 static char cliBuf[CLI_BUF_LEN];
 static byte cliLen = 0;
+static unsigned long cliLastCharMs = 0;   // when the last character arrived
+#define CLI_IDLE_RUN_MS 400                // run a pending line after this much silence
 static boolean cliHeartbeatOn = false;
 
 // "drive" runs one motor for a bounded time. The command is re-armed every loop so
@@ -90,7 +92,7 @@ static void cliStatus(){
 }
 
 static void cliHelp(){
-  Serial.println("commands:");
+  Serial.println("FADER_X serial commands (type one and press Enter):");
   Serial.println("  status              dump firmware, network and fader state");
   Serial.println("  heartbeat on|off    one status line every 10 s (off at boot)");
   Serial.println("  drive <1-8> <A|B> <speed 0-255> [ms]");
@@ -168,8 +170,19 @@ static void cliRun(char *line){
     cliHelp();
 
   }else{
-    Serial.printf("unknown command '%s' (try: help)\n", cmd);
+    Serial.printf("unknown command '%s'\n", cmd);
+    cliHelp();
   }
+}
+
+// Echoes the line so you can see it was received (many serial monitors don't echo),
+// then runs it. strtok() in cliRun() destroys the buffer, so echo first.
+static void cliSubmit(){
+  cliBuf[cliLen] = 0;
+  cliLen = 0;
+  Serial.print("> ");
+  Serial.println(cliBuf);
+  cliRun(cliBuf);
 }
 
 // Non-blocking: collects characters until newline, then runs the line.
@@ -188,14 +201,18 @@ void serialCLILoop(){
   while(Serial.available() > 0){
     char c = Serial.read();
 
+    cliLastCharMs = millis();
+
     if(c == '\n' || c == '\r'){
-      if(cliLen > 0){
-        cliBuf[cliLen] = 0;
-        cliLen = 0;
-        cliRun(cliBuf);
-      }
+      if(cliLen > 0){ cliSubmit(); }
     }else if(cliLen < CLI_BUF_LEN - 1){
       cliBuf[cliLen++] = c;
     }
+  }
+
+  // Some serial monitors send no newline or carriage return. If characters are
+  // waiting and typing has stopped, run the line anyway.
+  if(cliLen > 0 && millis() - cliLastCharMs > CLI_IDLE_RUN_MS){
+    cliSubmit();
   }
 }

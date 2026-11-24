@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.7.2] - 2026-11-23
+
+### Fixed
+- Serial CLI gave no feedback on some serial monitors: typed lines are now echoed (`> status`), a line runs after 400 ms of silence for monitors that send no newline, and an unknown command prints the full command list. A hint about `help` is printed at boot
+
+---
+
 ## [1.7.1] - 2026-11-23
 
 ### Added
