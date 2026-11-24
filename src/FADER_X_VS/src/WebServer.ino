@@ -27,7 +27,7 @@ String headTemplate = "<!DOCTYPE HTML>\n"
 String bodyTemplate = "<body>"
 "<header>FADER_X Configuration"
   "<button form='main' type='Submit'>Apply Settings</button>"
-  "<a href='/reset'>Factory Reset</a><a href='https://github.com/stagehacks/FADER_X' target='_blank'>Readme</a><a>Version {v1}.{v2}.{v3}</a>"
+  "<a href='/motor'>Motor Test</a><a href='/reset'>Factory Reset</a><a href='https://github.com/stagehacks/FADER_X' target='_blank'>Readme</a><a>Version {v1}.{v2}.{v3}</a>"
 "</header>"
 "<form id='main' method='post' action='/apply'>"
 "<input value='{tok1}{tok2}{tok3}{tok4}' name='sessionToken' type='hidden'>"
@@ -200,7 +200,63 @@ char htmlBuf[9000];
 
 char letters[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
+// ---- Motor test page --------------------------------------------------------
+//   GET /motor                      -> the test page
+//   GET /motor?st=1                 -> JSON status only
+//   GET /motor?f=N&d=D&s=S          -> drive fader N (0-7), D: 0 stop / 1 pin A / 2 pin B,
+//                                      S: PWM 0-255; replies with the same JSON status.
+// The page re-sends the drive command every 150 ms while a button is held; each command
+// only keeps the motor running for 300 ms (deadman), see Fader::testDrive().
+#include "MotorPage.h" // motorPage[] (kept in a header: the .ino converter would mistake the JS for C prototypes)
+
+static Fader* const motorTestFaders[8] = {&fader1, &fader2, &fader3, &fader4, &fader5, &fader6, &fader7, &fader8};
+
+// Reads an integer query parameter (?key=123 or &key=123) from a request line.
+static int queryInt(const String &q, const char *key, int def){
+  String k = String(key) + "=";
+  int i = q.indexOf("?" + k);
+  if(i < 0){ i = q.indexOf("&" + k); }
+  if(i < 0){ return def; }
+  return q.substring(i + 1 + k.length()).toInt();
+}
+
+void serveMotorPage(EthernetClient client){
+  client.println("HTTP/1.1 200 OK");
+  client.println("Connection: close");
+  client.println("Content-Type: text/html");
+  client.println();
+  client.println(headTemplate);
+  client.writeFully(motorPage);
+}
+
+// Applies an optional drive command, then replies with the status of all 8 faders.
+void serveMotorCommand(EthernetClient client, String line){
+  int f = queryInt(line, "f", -1);
+  if(f >= 0 && f < 8){
+    motorTestFaders[f]->testDrive(queryInt(line, "d", 0), queryInt(line, "s", 0), 300);
+  }
+
+  char js[900];
+  int n = snprintf(js, sizeof(js), "{\"rev\":%i,\"rot\":%i,\"f\":[", globalMotherboardRevision, globalRotated ? 1 : 0);
+  for(byte i = 0; i < 8 && n < (int)sizeof(js); i++){
+    Fader *fd = motorTestFaders[i];
+    n += snprintf(js + n, sizeof(js) - n, "%s{\"p\":%i,\"r\":%i,\"m\":%i,\"a\":%i,\"b\":%i,\"t\":%i}",
+      i ? "," : "", fd->getPositionTrimmed(), fd->getRawPosition(), fd->getMode(),
+      fd->getMotorPinA(), fd->getMotorPinB(), fd->isTesting() ? 1 : 0);
+  }
+  if(n < (int)sizeof(js)){ snprintf(js + n, sizeof(js) - n, "]}"); }
+
+  client.println("HTTP/1.1 200 OK");
+  client.println("Connection: close");
+  client.println("Content-Type: application/json");
+  client.println("Cache-Control: no-store");
+  client.println();
+  client.writeFully(js);
+}
+
 #define ACTION_200_INDEX 1
+#define ACTION_200_MOTORPAGE 7
+#define ACTION_200_MOTORCMD 8
 #define ACTION_200_RESET 4
 #define ACTION_200_FADER 5
 #define ACTION_303_APPLY 2
@@ -225,6 +281,7 @@ void serveGET(EthernetClient client) {
 
     byte action = 0;
     String post = "";
+    String motorLine = "";
     
     while(client.available()){
       char c = client.read();
@@ -250,6 +307,13 @@ void serveGET(EthernetClient client) {
 
         }else if(line.startsWith("GET /fader ")){
           action = ACTION_200_FADER;
+
+        }else if(line.startsWith("GET /motor?")){
+          action = ACTION_200_MOTORCMD;
+          motorLine = line;
+
+        }else if(line.startsWith("GET /motor ")){
+          action = ACTION_200_MOTORPAGE;
 
         }else if(line.startsWith("GET /apply ")){
           action = ACTION_303;
@@ -344,6 +408,12 @@ void serveGET(EthernetClient client) {
         fader8.getMode());
 
       client.writeFully(fd);
+
+    }else if(action==ACTION_200_MOTORPAGE){
+      serveMotorPage(client);
+
+    }else if(action==ACTION_200_MOTORCMD){
+      serveMotorCommand(client, motorLine);
 
     }else if(action==ACTION_404){
       client.println("HTTP/1.1 404 Not Found");

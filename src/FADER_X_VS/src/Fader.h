@@ -18,6 +18,14 @@ class Fader {
     int lastStartPosition = 0;
     int easeSpeed = 0;
     int lastTarget = 0;
+
+    // Motor test page state (see testDrive()). While testActive, loop() bypasses
+    // the normal Rest/Touch/Motor state machine and drives the H-bridge directly.
+    bool testActive = false;
+    int testDir = 0;          // 1 = PWM on pin A, 2 = PWM on pin B
+    int testSpeed = 0;        // 0-255 PWM
+    long testUntil = 0;       // millis() deadline; the web page must keep refreshing it (deadman)
+    long testRunStart = 0;    // start of the current continuous run, for the max-run cap
  
   public:
     Fader(int r, int realIndex);    
@@ -40,6 +48,14 @@ class Fader {
     int getMode();
     byte getChannel();
     int getTarget();
+
+    // Motor test page helpers. dir: 0 = stop, 1 = drive pin A, 2 = drive pin B.
+    // Returns false if the fader is disabled (no wiper detected) and was not driven.
+    bool testDrive(int dir, int speed, unsigned int ms);
+    boolean isTesting();
+    int getMotorPinA();
+    int getMotorPinB();
+    int getRawPosition();
     
     void label(String text);
     

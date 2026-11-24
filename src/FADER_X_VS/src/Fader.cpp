@@ -31,6 +31,12 @@ boolean firstSetup = true;
 #define FMODE_Touch 1
 #define FMODE_Motor 2
 #define FMODE_Pause 3
+
+// Motor test: longest continuous drive before output is cut until the page releases.
+// Protects the motor if a button sticks while the fader sits at the end of its travel.
+#define TEST_MAX_RUN_MS 3000
+#define TEST_MIN_CMD_MS 50
+#define TEST_MAX_CMD_MS 500
 #define EaseSpeed 400.0
 
 Fader::Fader(int r, int realIndex){
@@ -75,6 +81,29 @@ void Fader::setup(byte index){
 void Fader::loop(){
   if(this->mode == FMODE_Disabled){ return; }
   mils = millis();
+
+  // Motor test override: drive the pins directly, keep reading the wiper so the
+  // page can show movement, and hand control back once commands stop arriving.
+  if(this->testActive){
+    this->rawPosition = analogRead(this->readPin);
+
+    if(mils < this->testUntil && mils-this->testRunStart < TEST_MAX_RUN_MS){
+      analogWrite(this->motorPinA, this->testDir==1 ? this->testSpeed : 0);
+      analogWrite(this->motorPinB, this->testDir==2 ? this->testSpeed : 0);
+    }else{
+      analogWrite(this->motorPinA, 0);
+      analogWrite(this->motorPinB, 0);
+
+      if(mils >= this->testUntil){
+        // Commands lapsed: resume normal behavior without chasing the old target.
+        this->testActive = false;
+        this->setTargetToCurrentPosition();
+        this->lastTarget = globalFaderTargets[this->channel];
+        setMode(FMODE_Rest);
+      }
+    }
+    return;
+  }
 
   int target = globalFaderTargets[this->channel];
   
@@ -299,4 +328,47 @@ void Encoder::label(String text){
 void Fader::setTargetToCurrentPosition(){
   this->rawPosition = analogRead(this->readPin);
   globalFaderTargets[this->channel] = this->getPosition();
+}
+
+
+// ---- Motor test page support -------------------------------------------------
+
+bool Fader::testDrive(int dir, int speed, unsigned int ms){
+  // A disabled fader has no wiper reading, and on some board revisions its motor
+  // pins are shared with other functions, so never drive it.
+  if(this->mode == FMODE_Disabled){ return false; }
+
+  long now = millis();
+
+  if(dir!=1 && dir!=2){
+    // Stop request: cut output immediately; loop() hands control back next pass.
+    analogWrite(this->motorPinA, 0);
+    analogWrite(this->motorPinB, 0);
+    this->testUntil = now;
+    return true;
+  }
+
+  // A gap of more than 300 ms since the last command starts a new run (resets the cap).
+  if(!this->testActive || now > this->testUntil+300){
+    this->testRunStart = now;
+  }
+
+  this->testDir = dir;
+  this->testSpeed = constrain(speed, 0, 255);
+  this->testUntil = now + constrain((int)ms, TEST_MIN_CMD_MS, TEST_MAX_CMD_MS);
+  this->testActive = true;
+  return true;
+}
+
+boolean Fader::isTesting(){
+  return this->testActive;
+}
+int Fader::getMotorPinA(){
+  return this->motorPinA;
+}
+int Fader::getMotorPinB(){
+  return this->motorPinB;
+}
+int Fader::getRawPosition(){
+  return this->rawPosition;
 }
