@@ -28,6 +28,10 @@ void RawOsc::setup(){
     this->listening = false;
   }
 
+  // The default receive queue holds ONE packet; a sender that sends a burst (one message per
+  // fader, back to back) would lose all but one. 16 covers 8 faders with room to spare.
+  this->udp.setReceiveQueueCapacity(RAWOSC_RX_QUEUE);
+
   unsigned short port = net.getIP_SelfPort();
   if(port == 0){ port = 53001; }
   this->listening = this->udp.begin(port);
@@ -45,11 +49,15 @@ void RawOsc::setup(){
 void RawOsc::loop(){
   if(!this->listening){ return; }
 
-  int size = this->udp.parsePacket();
-  if(size > 0 && size <= (int)sizeof(this->buf)){
-    this->udp.read(this->buf, size);
-    OSCMessage msg(this->buf, size);
-    this->processOSC(msg);
+  // Drain what has arrived, but cap the work so one flood cannot stall the fader loops.
+  for(byte i = 0; i < RAWOSC_MAX_PER_PASS; i++){
+    int size = this->udp.parsePacket();
+    if(size <= 0){ break; }
+    if(size <= (int)sizeof(this->buf)){
+      this->udp.read(this->buf, size);
+      OSCMessage msg(this->buf, size);
+      this->processOSC(msg);
+    }
   }
 }
 

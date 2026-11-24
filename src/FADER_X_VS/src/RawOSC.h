@@ -22,6 +22,8 @@ using namespace qindesign::network;
 #ifndef RAWOSC_H
 #define RAWOSC_H
 
+#define RAWOSC_RX_QUEUE 16       // packets the receive socket can hold
+#define RAWOSC_MAX_PER_PASS 16   // packets handled per loop() pass
 #define RAWOSC_FORMAT_FLOAT 0   // float 0-1
 #define RAWOSC_FORMAT_INT1023 1 // int 0-1023
 #define RAWOSC_FORMAT_INT255 2  // int 0-255
