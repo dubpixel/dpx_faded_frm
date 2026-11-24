@@ -631,7 +631,9 @@ String getParameter(String*buf, int start){
 }
 int containsParam(String*buf, String param){
   int i = buf->indexOf(param.concat("="));
-  if(i>0){
+  // >=0, not >0: a field at the very start of the body (the session token) is present too.
+  // Returns 0 for "not found" (a found field always has a positive value offset).
+  if(i>=0){
     return i+param.length();
   }else{
     return 0;

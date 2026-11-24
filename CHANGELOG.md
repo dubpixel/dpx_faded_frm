@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.4] - 2026-11-23
+
+### Fixed
+- Web form: the "missing session token" check in `applySettings()` now works (#3). `containsParam()` treats a field at the very start of the body as present (`i>=0`, was `i>0`), and the check tests for 0 (not found) instead of -1. Normal saves are unchanged; a request whose token field is missing or misnamed is no longer applied. Verified on a unit: misnamed token rejected, normal save applied, restore identical
+- `.gitignore`: removed the stale `src/FADER_X_VS/FADER_X_README.md` entry (#6)
+
+---
+
 ## [1.8.3] - 2026-11-23
 
 ### Fixed

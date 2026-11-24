@@ -13,7 +13,7 @@ boolean applySettings(EthernetClient*client, String*b){
   
   int tok = containsParam(b, "sessionToken");
 
-  if(tok==-1){
+  if(tok<=0){ // containsParam() returns 0 when the field is missing
     Serial.println("Missing token - do not save!");
     return false;
 
