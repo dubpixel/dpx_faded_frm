@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Docs listed `10.0.10.130` as the default IP; the actual factory default was `192.168.1.130`
+- Web UI factory-reset confirmation page showed the old admin IP (`192.168.1.130`); now `192.168.1.222`
 
 ---
 
