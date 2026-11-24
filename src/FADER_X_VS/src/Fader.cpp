@@ -99,6 +99,10 @@ void Fader::loop(){
         this->testActive = false;
         this->setTargetToCurrentPosition();
         this->lastTarget = globalFaderTargets[this->channel];
+#ifdef FADER_DEBUG
+        Serial.printf("[dbg %lu] fader%d test handback: target now %d (pos %d)\n", millis(), this->realIndex + 1,
+          globalFaderTargets[this->channel], this->getPosition());
+#endif
         setMode(FMODE_Rest);
       }
     }
@@ -177,6 +181,9 @@ void Fader::touchLoop(){
   // constant flutter between 2 values if distance check is less than 3
   if(abs(globalFaderTargets[this->channel]-pos)>3 && mils-this->lastTouchEvent>globalMessageWaitMillis){
     globalFaderTargets[this->channel] = pos;
+#ifdef FADER_DEBUG
+    Serial.printf("[dbg %lu] fader%d touchLoop sets target=%d\n", millis(), this->realIndex + 1, pos);
+#endif
     this->lastTouchEvent = mils;
     touchEvent(this);
   }
@@ -274,6 +281,11 @@ int Fader::getTarget(){
   return globalFaderTargets[this->channel];
 }
 void Fader::setMode(int m){
+#ifdef FADER_DEBUG
+  // Build with -D FADER_DEBUG=1 to log every mode change with the target/position it saw.
+  Serial.printf("[dbg %lu] fader%d mode %d->%d target=%d pos=%d raw=%d\n", millis(), this->realIndex + 1,
+    this->mode, m, globalFaderTargets[this->channel], this->getPosition(), this->rawPosition);
+#endif
 //   Serial.print("---------- mode ");
 
 //   switch(m) {

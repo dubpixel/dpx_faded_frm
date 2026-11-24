@@ -1,4 +1,7 @@
 void newSettings(){
+#ifdef FADER_DEBUG
+  Serial.printf("[dbg %lu] newSettings() - zeroes all fader targets\n", millis());
+#endif
   Serial.println("===============================");
 
   versionMajor = EEPROM.read(8);

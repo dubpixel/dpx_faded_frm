@@ -81,7 +81,7 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 
 ### Common Operations
 
-**Build:** `cd src/FADER_X_VS && pio run`
+**Build:** `cd src/FADER_X_VS && pio run` · **Debug build:** `rm -rf .pio/build && PLATFORMIO_BUILD_FLAGS="-D FADER_DEBUG=1" pio run` (the clean is needed: PlatformIO does not rebuild unchanged files when only that env var changes)
 
 **Upload:** `pio run --target upload` (teensy-cli) · **Monitor:** `pio device monitor` (115200)
 

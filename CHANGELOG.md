@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.8.2] - 2026-11-23
+
+### Added
+- Optional debug logging (off by default): build with `-D FADER_DEBUG=1` to print every fader mode change, every `setFaderTarget()` call, the motor-test hand-back, touch-driven target writes and each `newSettings()` to serial, with timestamps. Used to investigate a fader snapping back to its old target after a `/motor` drive (not reproducible after a power cycle and reflash)
+
+---
+
 ## [1.8.1] - 2026-11-23
 
 ### Fixed

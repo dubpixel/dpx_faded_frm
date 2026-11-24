@@ -377,6 +377,9 @@ void changePage(byte p){
 }
 
 void setFaderTarget(byte index, int value){
+#ifdef FADER_DEBUG
+  Serial.printf("[dbg %lu] setFaderTarget ch=%d value=%d\n", millis(), index, value);
+#endif
   if(index>0 && index<256){
     globalFaderTargets[index] = max(0, min(1023, value));
   }
