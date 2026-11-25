@@ -91,6 +91,8 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 
 ### Reference
 
+See `/agent_reference/dpx_faded_frm-single-board-BRIEFING-2026-11-25-v1.md` for the state of the single-board hardware and firmware, the owner's stated direction, the branch map, open issues, bench setup and lessons learned (read it first when resuming).
+
 See `/FADER_X_CONTEXT.md` for:
 - Operation modes table, file structure, main loop and fader state machine
 - Full EEPROM map and key globals
