@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.0] - 2026-11-27
+
+### Changed
+- Integration build for the single board: raw OSC mode (1.10.0), per-fader calibration (1.9.0) and the mode, touch-lockout and repeated-page fixes in one build. SUBVERSION is 11, so a unit running an older build is factory reset on first boot. Calibration EEPROM 155-186 does not overlap raw OSC 190-210.
+
+---
+
 ## [1.10.0] - 2026-11-23
 
 ### Added
@@ -63,6 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - A controller that repeatedly sends the same page (OSC `/page N` or MIDI Program Change) no longer makes the unit redo the channel update each time. `changePage()` returns immediately when already on that page. Measured on a unit with something sending `/page 1` 50-120 times a second: with the stream reaching the unit, single moves showed up to 12 direction reversals, settled in up to 1.5 s and the unit answered about 121 status polls per move; with the stream ignored, 0-3 reversals, 0.5 s and about 290 polls
+## [1.9.0] - 2026-11-23
+
+### Added
+- **Per-fader wiper calibration** (addresses #5). Each fader now maps its own raw end-stop readings to 0..1023 instead of the fixed 300..3900; ranges are stored in EEPROM 155-186 (default 300/3900)
+  - `Calibrate.ino`: non-blocking procedure that drives a fader gently (PWM 120) into each end stop, detects the stall, and stores the min/max. Calibrates enabled faders one at a time; disabled faders are refused; a bad span (<1500 counts) or a missing end stop is reported and nothing is saved. Uses the motor-test override, so the deadman and 3 s cap still apply
+  - Serial: `calibrate <1-8|all>`, `calibrate show`, `calibrate reset <1-8|all>`; `stop` aborts; `status` shows each fader's range
+  - `/motor` page: per-fader Cal button, Calibrate all, Stop calibration, live ranges and progress message; JSON gains `cal`, `msg`, `cn`, `cx`
+- `tools/bench_test.py --calibrate` (and a GUI group): runs the calibration and verifies stored ranges, that both ends read ~0 and ~1023, and no Touch latch. **It writes to the unit's EEPROM.** `mock_device.py` models calibration
+- `SUBVERSION` 7 -> 8: units factory-reset on first boot of this firmware
 
 ---
 

@@ -30,7 +30,7 @@
 using namespace qindesign::network;
 
 #define MAJOR 1
-#define SUBVERSION 10
+#define SUBVERSION 11
 #define PATCH 0
 #define DHCP_BUTTON 41 //dpx_faded_4 0.5.5. mistakenly used 41 instead of 40 , set this to 40 for normal operation
 #define STATIC_BUTTON 33 //this button works fine on both versions
@@ -227,6 +227,7 @@ void loop() {
   }
 
   serialCLILoop(); // serial commands: status, heartbeat, drive (SerialCLI.ino)
+  calibrateLoop(); // fader calibration state machine (Calibrate.ino)
 
   if(millis() - lastSerialLog > 10000){
     lastSerialLog = millis();

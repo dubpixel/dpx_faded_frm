@@ -6,9 +6,9 @@ This document provides operational directives for AI coding assistants (GitHub C
 
 ## PROJECT: dpx_faded_frm
 
-**Status:** v1.7.0 — sACN (E1.31) mode; default static IP 192.168.1.222; `/motor` test page; serial CLI (`status`, `drive`) ✅
-**Branch:** `feature/serial-cli` (default branch: `main`)
-**Version File:** `VERSION` (currently 1.7.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 7) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
+**Status:** v1.9.0 — sACN (E1.31) mode; default static IP 192.168.1.222; `/motor` test page; serial CLI; per-fader wiper calibration ✅
+**Branch:** `feature/fader-calibration` (default branch: `main`)
+**Version File:** `VERSION` (currently 1.9.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 8) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
 
 ### Architecture (2-minute summary)
 
@@ -36,7 +36,7 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 
 **While coding:**
 - Follow the existing per-protocol module pattern; do not refactor working protocol code unprompted
-- Any new EEPROM field goes at the next free address (currently 155+), with a default in `factoryReset()` and a read in `newSettings()`
+- Any new EEPROM field goes at the next free address (currently 187+), with a default in `factoryReset()` and a read in `newSettings()`
 - Changing the stored layout or defaults requires a firmware version bump so the EEPROM version check triggers a factory reset
 - Build-check with `pio run` (from `src/FADER_X_VS/`) before committing; hardware behavior must be tested on a real Teensy 4.1 + fader bank
 - Keep changes small, test before committing
@@ -78,6 +78,8 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 5. **Motor test page (`/motor`):** `Fader::testDrive()` overrides the state machine for one fader at a time and refuses disabled faders. Keep web page JS in `MotorPage.h`, not a `.ino` — the .ino converter treats `function` lines as C prototypes and breaks the build.
 6. **Serial CLI:** `SerialCLI.ino` reads `Serial` every loop (non-blocking). Keep new commands non-blocking and route motor output through `Fader::testDrive()` so the deadman and disabled-fader lockout apply.
 7. **Raw OSC mode (`OP_OSC` = 12):** like sACN it must be dispatched in `loop()` before the `>=OP_Dance` catch-all. Its settings (EEPROM 190-210) are only written when the panel marker `ocp` is in the form. `htmlBuf` is 12000 bytes; check the config page size (`curl / | wc -c`) when adding panels. Ports: Receive Port and OSC Destination IP/Port (existing fields); the page-control port is separate and editable.
+8. **Calibration:** each fader maps `calMin..calMax` (EEPROM 155-186) to 0..1023. Raw readings below `calMin` give negative positions, which can latch a fader in Touch (issue #1) — recalibrate (`calibrate all`) after fitting new faders. The harness `--calibrate` test writes to EEPROM.
+9. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
 
 ### Common Operations
 

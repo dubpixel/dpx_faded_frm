@@ -310,6 +310,11 @@ void factoryReset(){
   for(byte i=0; i<16; i++){
     EEPROM.write(195 + i, i < strlen(defaultPrefix) ? defaultPrefix[i] : 0);
   }
+  // Fader wiper calibration (EEPROM 155-186): stock range for all 8 faders
+  for(byte i=0; i<8; i++){
+    EEPROM.put(155 + 4*i, (uint16_t)300);
+    EEPROM.put(157 + 4*i, (uint16_t)3900);
+  }
 
   Serial.println("Reset to Factory settings");
 }
