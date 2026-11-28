@@ -272,7 +272,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
     sender = Sender(host, universe, unicast, iface)
     try:
         drive_to_level(dev, sender, channels, enabled, 128, tol, timeout_s)
-        base = positions(dev, enabled)
+        base = bt.settled_positions(dev, enabled)
         slots = slots_for(channels, enabled, 255)
         good = bt.build_e131(universe, slots, 1)
 
@@ -301,7 +301,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
         section("sACN receive: universe setting")
         other = universe + 1
         uc.apply(host, uc.sacn_updates(universe=other), port)
-        base = positions(dev, enabled)
+        base = bt.settled_positions(dev, enabled)
         end = time.time() + 0.6
         while time.time() < end:
             sender.send(slots_for(channels, enabled, 255), universe)   # old universe

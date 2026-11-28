@@ -256,7 +256,7 @@ def _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, p
 
     # Park at the middle, then throw things that must NOT move a fader.
     drive_to(dev, snd, rx_port, "/fader", channels, enabled, 0.5, 512, tol, timeout_s)
-    base = positions(dev, enabled)
+    base = bt.settled_positions(dev, enabled)
     ch = channels[enabled[0]]
     junk = [
         ("another prefix", "/other/%d" % ch),
@@ -275,7 +275,7 @@ def _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, p
 
     # Receive off: faders ignore values, but /page still works.
     uc.apply(host, osc_updates(rx=False), port)
-    base = positions(dev, enabled)
+    base = bt.settled_positions(dev, enabled)
     ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "receive disabled: values ignored")
     snd.send(rx_port, "/page", 2)
@@ -287,7 +287,7 @@ def _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, p
     # Prefix change (the form sends '/mix' URL-encoded as %2Fmix; the firmware must decode it).
     # Receive is switched back on in the same save (one save, not two, saves a 2 s settle).
     uc.apply(host, osc_updates(rx=True, prefix="/mix"), port)
-    base = positions(dev, enabled)
+    base = bt.settled_positions(dev, enabled)
     ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "after prefix -> /mix the old /fader prefix is ignored")
     r = drive_to(dev, snd, rx_port, "/mix", channels, enabled, 1.0, 1023, tol, timeout_s)
@@ -299,7 +299,7 @@ def _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, p
     # Receive port change (the prefix is put back to /fader in the same save).
     new_port = rx_port + 100
     uc.apply(host, dict(osc_updates(prefix="/fader"), n5=new_port), port)
-    base = positions(dev, enabled)
+    base = bt.settled_positions(dev, enabled)
     ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "after the Receive Port changes to %d the old port %d is ignored" % (new_port, rx_port))
     r = drive_to(dev, snd, new_port, "/fader", channels, enabled, 1.0, 1023, tol, timeout_s)
