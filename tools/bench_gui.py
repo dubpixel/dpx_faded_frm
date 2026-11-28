@@ -16,7 +16,7 @@
 #               for the serial test group.
 #
 # Run:  tools/bench_gui.py            (then use the page that opens)
-#       tools/bench_gui.py --port 8765 --host 192.168.1.222 --no-browser
+#       tools/bench_gui.py --port 8765 --host 192.168.1.130 --no-browser
 #
 # Safety: binds to localhost only, because it can drive motors. Tests that move
 # faders need the confirmation box ticked, and "Emergency stop" is always live.
@@ -440,7 +440,7 @@ build();
 def main():
     ap = argparse.ArgumentParser(description="FADER_X bench test GUI")
     ap.add_argument("--port", type=int, default=8765, help="local port for the GUI (default 8765)")
-    ap.add_argument("--host", default="192.168.1.222", help="default device host shown in the page")
+    ap.add_argument("--host", default="192.168.1.130", help="default device host shown in the page")
     ap.add_argument("--no-browser", action="store_true", help="do not open a browser window")
     args = ap.parse_args()
 

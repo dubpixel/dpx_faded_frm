@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.0] - 2026-11-28
+
+### Changed
+- Default static IP is 192.168.1.130 again, the upstream factory address (it was 192.168.1.222 in the dubpixel builds), so the manuals, the DHCP / static buttons and existing habits match. Applies to a factory reset, to the Static button (hold 5 s) and to the web form fallback. SUBVERSION is 12, so a unit running an older build is factory reset on first boot and comes up at .130. The destination (192.168.1.120:53000) and receive port (53001) are unchanged. The bench tools now default to .130.
+
+---
+
 ## [1.11.6] - 2026-11-28
 
 ### Fixed
