@@ -225,6 +225,42 @@ def test_midi(dev):
         out.close()
 
 
+def test_midi_touch(dev):
+    """Interactive: you move fader 1 by hand; the unit must send MIDI CC messages for it."""
+    bt.section("MIDI transmit on touch (interactive)")
+    try:
+        import mido
+    except ImportError:
+        bt.record("SKIP", "MIDI touch", "needs mido + python-rtmidi")
+        return
+    names = [n for n in mido.get_input_names() if "FADER_X" in n]
+    if not names:
+        bt.record("FAIL", "MIDI: unit input port visible", "inputs: %s" % mido.get_input_names())
+        return
+    port = mido.open_input(names[0])
+    try:
+        for _ in port.iter_pending():
+            pass
+        channels = dev.channels()
+        f = 0
+        print("\n  >>> MOVE FADER %d by hand now (you have 15 seconds) <<<\n" % (f + 1), flush=True)
+        seen = []
+        end = time.time() + 15
+        while time.time() < end:
+            for m in port.iter_pending():
+                if m.type == "control_change":
+                    seen.append((m.control, m.value, m.channel))
+            time.sleep(0.02)
+        mine = [x for x in seen if x[0] == channels[f]]
+        bt.check(bool(mine), "touching fader %d sends MIDI CC %d" % (f + 1, channels[f]), "%d messages seen" % len(mine))
+        if mine:
+            pos = dev.status()["f"][f]["p"]
+            bt.check(abs(mine[-1][1] * 8 - pos) <= 24, "last value matches the fader position",
+                     "CC value %d (x8 = %d), position %d" % (mine[-1][1], mine[-1][1] * 8, pos))
+    finally:
+        port.close()
+
+
 # ------------------------------------------------------------------------------
 # Driver
 # ------------------------------------------------------------------------------
@@ -232,7 +268,7 @@ def test_midi(dev):
 ALL = ["x32", "xair", "digico", "qlab", "eos", "midi"]
 
 
-def run(dev, host, port=80, only=None):
+def run(dev, host, port=80, only=None, touch=False):
     only = only or ALL
     snd = bo.Sender(host)
     original = dict(uc.scrape(host, port))
@@ -257,6 +293,8 @@ def run(dev, host, port=80, only=None):
         if "midi" in only:
             uc.apply(host, {"op": OP_MIDI}, port, settle=SETTLE_S)
             test_midi(dev)
+            if touch:
+                test_midi_touch(dev)
     finally:
         bt.section("Restore the unit")
         uc.apply(host, keep, port, settle=SETTLE_S)
@@ -269,13 +307,14 @@ def main():
     ap.add_argument("host", nargs="?", default="192.168.1.130")
     ap.add_argument("--port", type=int, default=80)
     ap.add_argument("--only", default="", help="comma list of: " + ",".join(ALL))
+    ap.add_argument("--touch", action="store_true", help="also run the interactive MIDI transmit-on-touch test (you move a fader)")
     args = ap.parse_args()
     only = [x.strip().lower() for x in args.only.split(",") if x.strip()] or None
     dev = bt.Device(args.host, args.port)
     bt.section("Reach the unit")
     st = dev.status()
     bt.record("PASS", "unit reachable", "%d faders" % len(st["f"]))
-    run(dev, args.host, args.port, only)
+    run(dev, args.host, args.port, only, args.touch)
     bt.print_section_times()
     counts = dict((k, sum(1 for r in bt.RESULTS if r[0] == k)) for k in ("PASS", "FAIL", "SKIP"))
     print("\n== Summary: %d passed, %d failed, %d skipped" % (counts["PASS"], counts["FAIL"], counts["SKIP"]))
