@@ -25,12 +25,13 @@
 #include "X32.h"
 #include "DiGiCo.h"
 #include "SACN.h"
+#include "RawOSC.h"
 #include <Bounce2.h>
 using namespace qindesign::network;
 
 #define MAJOR 1
-#define SUBVERSION 7
-#define PATCH 3
+#define SUBVERSION 11
+#define PATCH 0
 #define DHCP_BUTTON 41 //dpx_faded_4 0.5.5. mistakenly used 41 instead of 40 , set this to 40 for normal operation
 #define STATIC_BUTTON 33 //this button works fine on both versions
 
@@ -46,6 +47,8 @@ Eos eos;
 X32 x32;
 DiGiCo digico;
 SACN sacn;
+RawOsc rawosc;
+unsigned short globalOSCPagePort = 29979; // UDP port for OSC /page (EEPROM 193)
 
 Fader fader1(A9, 0);
 Fader fader2(A8, 1);
@@ -95,6 +98,7 @@ Encoder encoders[8];
 #define OP_XAIR 9
 #define OP_Dance 10
 #define OP_sACN 11
+#define OP_OSC 12   // raw OSC; dispatched BEFORE the >=OP_Dance catch-all in loop()
 
 byte sacnRxEnable = 0;
 byte sacnTxEnable = 0;
@@ -170,6 +174,9 @@ void loop() {
   }else if(globalMode==OP_sACN){
     sacn.loop();
 
+  }else if(globalMode==OP_OSC){
+    rawosc.loop();
+
   }else if(globalMode>=OP_Dance){
     danceLoop();
     
@@ -220,6 +227,7 @@ void loop() {
   }
 
   serialCLILoop(); // serial commands: status, heartbeat, drive (SerialCLI.ino)
+  calibrateLoop(); // fader calibration state machine (Calibrate.ino)
 
   if(millis() - lastSerialLog > 10000){
     lastSerialLog = millis();
@@ -279,6 +287,9 @@ void touchEvent(Fader* fader){
 
   }else if(globalMode==OP_sACN){
     sacn.touchEvent(channel, fader);
+
+  }else if(globalMode==OP_OSC){
+    rawosc.touchEvent(channel, fader);
 
   }
 }
@@ -371,12 +382,20 @@ void unpauseAllFaders(){
 }
 
 void changePage(byte p){
+  // A controller that keeps re-sending the same page (OSC /page, MIDI Program Change) must not
+  // redo the channel update every time: at board revision 3 that also writes the label traffic
+  // to Serial8, and a 50-100 per second stream starved the motor loop (faders twitched).
+  if(globalPage == p-1){ return; }
+
   globalPage = p-1;
   if(globalMode==3){ qlab.changePage(); }
   channelUpdateAll();
 }
 
 void setFaderTarget(byte index, int value){
+#ifdef FADER_DEBUG
+  Serial.printf("[dbg %lu] setFaderTarget ch=%d value=%d\n", millis(), index, value);
+#endif
   if(index>0 && index<256){
     globalFaderTargets[index] = max(0, min(1023, value));
   }

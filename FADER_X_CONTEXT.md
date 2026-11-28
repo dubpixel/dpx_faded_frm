@@ -60,6 +60,7 @@ src/FADER_X_VS/
     ├── Dance.ino           # Startup motor animation
     ├── WebServer.ino       # HTTP GET handler + all HTML template strings
     ├── WebServerApply.ino  # POST /apply handler — parses form, writes EEPROM
+    ├── Calibrate.ino       # Wiper calibration state machine (drives into end stops, stores raw min/max)
     ├── SerialCLI.ino       # Serial commands: status, heartbeat, drive, stop, help
     ├── MotorPage.h         # HTML/JS for the /motor test page (header, not .ino: converter would parse the JS)
     ├── reset.ino           # newSettings(), factoryReset(), resetNetStatic()
@@ -203,8 +204,16 @@ The live fader position ticker at the bottom of the page polls `/fader` JSON eve
 | 152 | 1 | sACN TX enable (0/1, default 0) |
 | 153 | 1 | sACN universe (1–255, default 1) |
 | 154 | 1 | sACN TX priority (1–200, default 100) |
+| 155–186 | 32 | Fader wiper calibration: per physical fader slot (A9=0 ... A2=7), uint16 raw min then uint16 raw max (4 bytes each). Default 300 / 3900; implausible values fall back to the default |
 
-**Next free addresses**: 155+
+| 190 | 1 | Raw OSC receive enable (default 1) |
+| 191 | 1 | Raw OSC transmit enable (default 1) |
+| 192 | 1 | Raw OSC send format: 0 float 0-1, 1 int 0-1023, 2 int 0-255 |
+| 193–194 | 2 | OSC page-control UDP port (uint16, default 29979) |
+| 195–210 | 16 | Raw OSC address prefix (NUL padded, default `/fader`) |
+
+**Next free addresses**: 155+ (the calibration branch uses 155–186); 211+ otherwise
+**Next free addresses**: 187+
 
 ---
 

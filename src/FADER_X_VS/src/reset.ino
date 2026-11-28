@@ -1,4 +1,7 @@
 void newSettings(){
+#ifdef FADER_DEBUG
+  Serial.printf("[dbg %lu] newSettings() - zeroes all fader targets\n", millis());
+#endif
   Serial.println("===============================");
 
   versionMajor = EEPROM.read(8);
@@ -129,6 +132,23 @@ void newSettings(){
   sacn.rxEnable = sacnRxEnable;
   sacn.txEnable = sacnTxEnable;
 
+  // Raw OSC settings (EEPROM 190-210) and the OSC page-control port (193)
+  rawosc.rxEnable = EEPROM.read(190) ? 1 : 0;
+  rawosc.txEnable = EEPROM.read(191) ? 1 : 0;
+  rawosc.format = EEPROM.read(192);
+  if(rawosc.format > 2) rawosc.format = 0;
+  for(byte i=0; i<16; i++){
+    rawosc.prefix[i] = EEPROM.read(195 + i);
+  }
+  rawosc.prefix[16] = 0;
+  if(rawosc.prefix[0] != '/' || strlen(rawosc.prefix) < 2){
+    strcpy(rawosc.prefix, "/fader");   // unwritten or corrupt EEPROM
+  }
+  EEPROM.get(193, globalOSCPagePort);
+  if(globalOSCPagePort == 0 || globalOSCPagePort == 0xFFFF){
+    globalOSCPagePort = 29979;
+  }
+
   // Net
   net.loadEEPROM();
   net.setup();
@@ -151,12 +171,17 @@ void newSettings(){
   }else if(globalMode==OP_sACN){
     sacn.setup();
 
+  }else if(globalMode==OP_OSC){
+    rawosc.setup();
+
   }
   
   if(globalFirstBoot){
     globalMode = EEPROM.read(24);
   }else{
-    globalMode = 11;
+    // Run the startup dance after a settings change; danceLoop() then restores EEPROM[24].
+    // This was the literal 11, which became OP_sACN and so skipped the dance and the restore.
+    globalMode = OP_Dance;
   }
   globalFirstBoot = false;
   unpauseAllFaders();
@@ -275,6 +300,21 @@ void factoryReset(){
   EEPROM.write(152, 0);   // sACN TX Enable (default off)
   EEPROM.write(153, 1);   // sACN Universe
   EEPROM.write(154, 100); // sACN Priority
+
+  // Raw OSC mode (EEPROM 190-210): rx on, tx on, format float 0-1, page port 29979, prefix "/fader"
+  EEPROM.write(190, 1);
+  EEPROM.write(191, 1);
+  EEPROM.write(192, 0);
+  EEPROM.put(193, (uint16_t)29979);
+  const char *defaultPrefix = "/fader";
+  for(byte i=0; i<16; i++){
+    EEPROM.write(195 + i, i < strlen(defaultPrefix) ? defaultPrefix[i] : 0);
+  }
+  // Fader wiper calibration (EEPROM 155-186): stock range for all 8 faders
+  for(byte i=0; i<8; i++){
+    EEPROM.put(155 + 4*i, (uint16_t)300);
+    EEPROM.put(157 + 4*i, (uint16_t)3900);
+  }
 
   Serial.println("Reset to Factory settings");
 }

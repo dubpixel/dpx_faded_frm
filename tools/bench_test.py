@@ -328,6 +328,66 @@ def test_travel(dev, speed):
             hold(dev, f, 2 if position(dev, f) > mid else 1, speed, 250)
 
 
+def test_calibration(dev, speed):
+    """Runs the on-unit calibration for every enabled fader and checks the result.
+    WRITES the new ranges to the unit's EEPROM (they persist until a factory reset
+    or 'calibrate reset')."""
+    section("Calibration (stores new ranges on the unit)")
+    st = dev.status()
+    if "cal" not in st or "cn" not in st["f"][0]:
+        record("SKIP", "calibration", "firmware has no calibration support (needs 1.9.0+)")
+        return
+    enabled = [i for i, f in enumerate(st["f"]) if f["m"] >= 0]
+    disabled = [i for i, f in enumerate(st["f"]) if f["m"] < 0]
+    before = dict((i, (st["f"][i]["cn"], st["f"][i]["cx"])) for i in range(8))
+
+    # A disabled fader must refuse and keep its stored range.
+    for f in disabled[:1]:
+        s = dev.get("/motor?cal=%d" % f)[1]
+        time.sleep(0.3)
+        s2 = dev.status()
+        check(s2["cal"] == -1 and (s2["f"][f]["cn"], s2["f"][f]["cx"]) == before[f],
+              "disabled fader %d refuses calibration" % (f + 1))
+
+    dev.get("/motor?cal=8")
+    t0 = time.time()
+    seen = []
+    while time.time() - t0 < 90:
+        if ABORT.is_set():
+            dev.get("/motor?calstop=1")
+            raise Aborted()
+        s = dev.status()
+        if s.get("msg") and (not seen or seen[-1] != s["msg"]):
+            seen.append(s["msg"])
+        if s["cal"] == -1 and time.time() - t0 > 1.0:
+            break
+        time.sleep(0.3)
+    check(s["cal"] == -1, "calibration of all enabled faders completes", "%.0f s" % (time.time() - t0))
+    record("INFO", "progress messages", " | ".join(seen[-6:]))
+
+    for i in enabled:
+        cn, cx = s["f"][i]["cn"], s["f"][i]["cx"]
+        check(cx - cn >= 1500, "fader %d stored range plausible" % (i + 1),
+              "%d..%d (was %d..%d)" % (cn, cx, before[i][0], before[i][1]))
+
+    # With the new range, both ends must read ~0 and ~1023 and raw must sit inside the range.
+    for i in enabled:
+        cn, cx = s["f"][i]["cn"], s["f"][i]["cx"]
+        hi = run_to_end(dev, i, 1, speed)
+        lo = run_to_end(dev, i, 2, speed)
+        a, b = max(hi, lo), min(hi, lo)
+        raw_a = dev.status()["f"][i]["r"]
+        check(b <= 6 and a >= 1017, "fader %d ends read 0 and 1023 after calibration" % (i + 1),
+              "ends %d .. %d" % (b, a))
+        check(cn - 25 <= raw_a <= cx + 25, "fader %d raw reading is inside its stored range" % (i + 1),
+              "raw %d in %d..%d" % (raw_a, cn, cx))
+
+    time.sleep(1.0)
+    now = dev.status()
+    for i in enabled:
+        check(now["f"][i]["m"] != 1, "fader %d not latched in Touch after calibration" % (i + 1))
+
+
 # ------------------------------------------------------------------------------
 # sACN receive test
 # ------------------------------------------------------------------------------
@@ -501,6 +561,8 @@ def main():
     ap.add_argument("--port", type=int, default=80, help="HTTP port (default 80)")
     ap.add_argument("--motors", action="store_true", help="run motor tests (faders will move)")
     ap.add_argument("--travel", action="store_true", help="also drive each fader into its end stops (implies --motors)")
+    ap.add_argument("--calibrate", action="store_true",
+                    help="run the on-unit calibration and verify it (faders move; WRITES calibration to the unit)")
     ap.add_argument("--sacn", action="store_true", help="sACN receive test (faders will move; unit must be in sACN mode)")
     ap.add_argument("--sacn-universe", type=int, default=1)
     ap.add_argument("--sacn-unicast", action="store_true", help="send sACN unicast to the unit instead of multicast")
@@ -524,7 +586,7 @@ def main():
     if args.expect_disabled is not None:
         expect_disabled = sorted(int(x) for x in args.expect_disabled.split(",") if x.strip())
 
-    moving = args.motors or args.sacn
+    moving = args.motors or args.sacn or args.calibrate
     if moving and not args.yes:
         print("These tests will MOVE the faders. Keep hands and cables clear.")
         if input("Continue? [y/N] ").strip().lower() != "y":
@@ -547,6 +609,11 @@ def main():
                 test_travel(dev, speed)
         except Exception as e:
             record("FAIL", "motor tests aborted", str(e))
+    if reachable and args.calibrate:
+        try:
+            test_calibration(dev, speed)
+        except Exception as e:
+            record("FAIL", "calibration test aborted", str(e))
     if reachable and args.sacn:
         try:
             test_sacn(dev, args.sacn_universe, args.sacn_unicast, args.iface, args.sacn_tol, args.sacn_timeout)

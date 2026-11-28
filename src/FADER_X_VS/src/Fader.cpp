@@ -1,6 +1,7 @@
 #include "Fader.h"
 #include <Arduino.h>
 #include <Easing.h>
+#include <EEPROM.h>
 
 extern byte globalPage;
 extern byte ledPageHues[4];
@@ -39,6 +40,16 @@ boolean firstSetup = true;
 #define TEST_MAX_CMD_MS 500
 #define EaseSpeed 400.0
 
+// After the motor last drove, ignore "touch" for this long: the fader is still coasting and
+// settling, and that motion used to be mistaken for a finger, which cancelled the move.
+#define TOUCH_LOCKOUT_MS 250
+// Calibration storage: 4 bytes per fader (uint16 min, uint16 max), indexed by the
+// fader's physical slot (realIndex) so it follows the wiper, not the page order.
+#define CAL_EEPROM_BASE 155
+#define CAL_DEFAULT_MIN 300
+#define CAL_DEFAULT_MAX 3900
+#define CAL_MIN_SPAN 1500    // a plausible full-travel wiper span in raw ADC counts
+
 Fader::Fader(int r, int realIndex){
   this->readPin = r;
   this->realIndex = realIndex;
@@ -71,6 +82,7 @@ void Fader::setup(byte index){
   analogWriteFrequency(motorPinB, globalMotorFrequency);
 
   this->index = index;
+  this->loadCalibration();
   this->updateChannel();
 
   ease.duration(EaseSpeed);
@@ -90,6 +102,7 @@ void Fader::loop(){
     if(mils < this->testUntil && mils-this->testRunStart < TEST_MAX_RUN_MS){
       analogWrite(this->motorPinA, this->testDir==1 ? this->testSpeed : 0);
       analogWrite(this->motorPinB, this->testDir==2 ? this->testSpeed : 0);
+      this->lastMotorEvent = mils;   // keeps the touch lockout going while the test drives
     }else{
       analogWrite(this->motorPinA, 0);
       analogWrite(this->motorPinB, 0);
@@ -99,6 +112,10 @@ void Fader::loop(){
         this->testActive = false;
         this->setTargetToCurrentPosition();
         this->lastTarget = globalFaderTargets[this->channel];
+#ifdef FADER_DEBUG
+        Serial.printf("[dbg %lu] fader%d test handback: target now %d (pos %d)\n", millis(), this->realIndex + 1,
+          globalFaderTargets[this->channel], this->getPosition());
+#endif
         setMode(FMODE_Rest);
       }
     }
@@ -124,11 +141,19 @@ void Fader::loop(){
 
 
 
+  // True while the motor has just been driving (see TOUCH_LOCKOUT_MS).
+  boolean touchLockout = (mils-this->lastMotorEvent) <= TOUCH_LOCKOUT_MS;
+
   switch(this->mode){
     
     case FMODE_Rest:
       
-      if(abs(this->rawPosition-analogRead(this->readPin))>globalTouchSensitivity){
+      // While the motor has just been driving, track the wiper instead of treating its motion as a touch.
+      if(touchLockout){
+        this->rawPosition = analogRead(this->readPin);
+      }
+
+      if(!touchLockout && abs(this->rawPosition-analogRead(this->readPin))>globalTouchSensitivity){
         setMode(FMODE_Touch); 
         
       }else if((distanceToTarget>6 && this->lastTarget!=target) || distanceToTarget>20){
@@ -177,6 +202,9 @@ void Fader::touchLoop(){
   // constant flutter between 2 values if distance check is less than 3
   if(abs(globalFaderTargets[this->channel]-pos)>3 && mils-this->lastTouchEvent>globalMessageWaitMillis){
     globalFaderTargets[this->channel] = pos;
+#ifdef FADER_DEBUG
+    Serial.printf("[dbg %lu] fader%d touchLoop sets target=%d\n", millis(), this->realIndex + 1, pos);
+#endif
     this->lastTouchEvent = mils;
     touchEvent(this);
   }
@@ -238,9 +266,9 @@ int Fader::getPositionTrimmed(){
 }
 int Fader::getPosition(){
   if(globalRotated){
-    return map(this->rawPosition, 300, 3900, 1023, 0);
+    return map(this->rawPosition, this->calMin, this->calMax, 1023, 0);
   }else{
-    return map(this->rawPosition, 300, 3900, 0, 1023);
+    return map(this->rawPosition, this->calMin, this->calMax, 0, 1023);
   }
   
 }
@@ -274,6 +302,11 @@ int Fader::getTarget(){
   return globalFaderTargets[this->channel];
 }
 void Fader::setMode(int m){
+#ifdef FADER_DEBUG
+  // Build with -D FADER_DEBUG=1 to log every mode change with the target/position it saw.
+  Serial.printf("[dbg %lu] fader%d mode %d->%d target=%d pos=%d raw=%d\n", millis(), this->realIndex + 1,
+    this->mode, m, globalFaderTargets[this->channel], this->getPosition(), this->rawPosition);
+#endif
 //   Serial.print("---------- mode ");
 
 //   switch(m) {
@@ -371,4 +404,49 @@ int Fader::getMotorPinB(){
 }
 int Fader::getRawPosition(){
   return this->rawPosition;
+}
+
+
+// ---- Calibration ---------------------------------------------------------------
+
+// Reads this fader's stored range; anything implausible (unwritten EEPROM reads
+// 0xFFFF, or a corrupt span) falls back to the stock 300..3900.
+void Fader::loadCalibration(){
+  uint16_t mn = 0, mx = 0;
+  EEPROM.get(CAL_EEPROM_BASE + 4 * this->realIndex, mn);
+  EEPROM.get(CAL_EEPROM_BASE + 4 * this->realIndex + 2, mx);
+
+  if(mx <= 4095 && mx > mn && (mx - mn) >= CAL_MIN_SPAN){
+    this->calMin = mn;
+    this->calMax = mx;
+  }else{
+    this->calMin = CAL_DEFAULT_MIN;
+    this->calMax = CAL_DEFAULT_MAX;
+  }
+}
+
+// Returns false (and stores nothing) if the range is not plausible.
+boolean Fader::saveCalibration(int rawMin, int rawMax){
+  if(rawMin < 0 || rawMax > 4095 || rawMax <= rawMin || (rawMax - rawMin) < CAL_MIN_SPAN){
+    return false;
+  }
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex, (uint16_t)rawMin);
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex + 2, (uint16_t)rawMax);
+  this->calMin = rawMin;
+  this->calMax = rawMax;
+  return true;
+}
+
+void Fader::resetCalibration(){
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex, (uint16_t)CAL_DEFAULT_MIN);
+  EEPROM.put(CAL_EEPROM_BASE + 4 * this->realIndex + 2, (uint16_t)CAL_DEFAULT_MAX);
+  this->calMin = CAL_DEFAULT_MIN;
+  this->calMax = CAL_DEFAULT_MAX;
+}
+
+int Fader::getCalMin(){
+  return this->calMin;
+}
+int Fader::getCalMax(){
+  return this->calMax;
 }

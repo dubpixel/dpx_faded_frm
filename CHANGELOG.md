@@ -9,6 +9,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.0] - 2026-11-27
+
+### Changed
+- Integration build for the single board: raw OSC mode (1.10.0), per-fader calibration (1.9.0) and the mode, touch-lockout and repeated-page fixes in one build. SUBVERSION is 11, so a unit running an older build is factory reset on first boot. Calibration EEPROM 155-186 does not overlap raw OSC 190-210.
+
+---
+
+## [1.10.0] - 2026-11-23
+
+### Added
+- **OSC (raw) operation mode** (`OP_OSC = 12`, `RawOSC.h/.cpp`): a generic OSC mode for disguise d3, Companion, Max and the like. Receive: `<prefix>/N` moves fader channel N (float 0-1, or int 0-1023, or 0-255 when the send format is 0-255; a non-zero float wins). Transmit: touching a fader sends `<prefix>/N` to the OSC Destination IP and Port. `/page N` is also accepted on the Receive Port. Settings: receive and transmit enables, address prefix (default `/fader`), send format (float 0-1 / int 0-1023 / int 0-255). Ports use the existing **Receive Port** and **OSC Destination IP / Port** fields
+  - EEPROM 190-210: rx, tx, format, page port (uint16 at 193), prefix (16 bytes at 195). Saving from another mode leaves them alone (marker field `ocp`, same approach as #2)
+- **OSC page port is now editable** (was fixed at 29979): new "OSC Page Port" field; the page-control box on the main page also shows the live active page and the OSC / MIDI hook. Removed from the `/motor` page, where it was first added
+- `SUBVERSION` 7 -> 10: units factory-reset on first boot of this firmware
+
+### Changed
+- `htmlBuf` 9000 -> 12000 bytes: the config page was already 8.3 KB in MIDI mode and the new panel would overflow it
+
+---
+
+## [1.8.6] - 2026-11-23
+
+### Added
+- `/motor` page shows the active fader page (1-4) and how to change it from another device: OSC `/page N` (integer 1-4) over UDP to the unit's own address on port 29979, or MIDI Program Change 1-4 on the configured channel, each with an enabled/disabled note. The status JSON gains `pg`, `po`, `pm`, `pc`. This makes the current page readable from outside (for example from Bitfocus Companion) where before it was write-only
+
+---
+
+## [1.8.4] - 2026-11-23
+
+### Fixed
+- Web form: the "missing session token" check in `applySettings()` now works (#3). `containsParam()` treats a field at the very start of the body as present (`i>=0`, was `i>0`), and the check tests for 0 (not found) instead of -1. Normal saves are unchanged; a request whose token field is missing or misnamed is no longer applied. Verified on a unit: misnamed token rejected, normal save applied, restore identical
+- `.gitignore`: removed the stale `src/FADER_X_VS/FADER_X_README.md` entry (#6)
+
+---
+
+## [1.8.3] - 2026-11-23
+
+### Fixed
+- Saving the web UI form in a non-sACN mode no longer turns the sACN RX/TX flags off (#2). The sACN panel now carries a hidden `scp` marker, and `applySettings()` only writes EEPROM 151/152 when it is present. Verified on a unit: RX on -> switch to MIDI -> re-save -> switch back to sACN, RX still on (before the fix it was zeroed)
+
+---
+
+## [1.8.2] - 2026-11-23
+
+### Added
+- Optional debug logging (off by default): build with `-D FADER_DEBUG=1` to print every fader mode change, every `setFaderTarget()` call, the motor-test hand-back, touch-driven target writes and each `newSettings()` to serial, with timestamps. Used to investigate a fader snapping back to its old target after a `/motor` drive (not reproducible after a power cycle and reflash)
+
+## [1.8.8] - 2026-11-23
+
+### Fixed
+- After saving settings the unit ran sACN mode (11) instead of the stored mode until power-cycled. `newSettings()` set `globalMode = 11` to trigger the startup dance, which was valid before 11 became `OP_sACN`; it now uses `OP_Dance`. Affects every mode (the configured protocol did not run after a save), explains faders being pulled back to a cached sACN value after a motor-test drive, and unblocks modes numbered above 11
+
+## [1.8.9] - 2026-11-23
+
+### Fixed
+- Faders wiggled, stopped short of their target and flipped into Touch mode after any motor move. The motor's own motion and coasting was detected as a finger, and touch handling then overwrote the target with the current position, cancelling the move. Touch detection is now ignored for 250 ms after the motor last drove (and the wiper is tracked during that window). Measured on a unit with a single OSC command and transmit off: 6-14 direction reversals and 9-14 Touch samples per move before; see the changelog entry for the measured result after
+
+## [1.8.11] - 2026-11-27
+
+### Fixed
+- A controller that repeatedly sends the same page (OSC `/page N` or MIDI Program Change) no longer makes the unit redo the channel update each time. `changePage()` returns immediately when already on that page. Measured on a unit with something sending `/page 1` 50-120 times a second: with the stream reaching the unit, single moves showed up to 12 direction reversals, settled in up to 1.5 s and the unit answered about 121 status polls per move; with the stream ignored, 0-3 reversals, 0.5 s and about 290 polls
+## [1.9.0] - 2026-11-23
+
+### Added
+- **Per-fader wiper calibration** (addresses #5). Each fader now maps its own raw end-stop readings to 0..1023 instead of the fixed 300..3900; ranges are stored in EEPROM 155-186 (default 300/3900)
+  - `Calibrate.ino`: non-blocking procedure that drives a fader gently (PWM 120) into each end stop, detects the stall, and stores the min/max. Calibrates enabled faders one at a time; disabled faders are refused; a bad span (<1500 counts) or a missing end stop is reported and nothing is saved. Uses the motor-test override, so the deadman and 3 s cap still apply
+  - Serial: `calibrate <1-8|all>`, `calibrate show`, `calibrate reset <1-8|all>`; `stop` aborts; `status` shows each fader's range
+  - `/motor` page: per-fader Cal button, Calibrate all, Stop calibration, live ranges and progress message; JSON gains `cal`, `msg`, `cn`, `cx`
+- `tools/bench_test.py --calibrate` (and a GUI group): runs the calibration and verifies stored ranges, that both ends read ~0 and ~1023, and no Touch latch. **It writes to the unit's EEPROM.** `mock_device.py` models calibration
+- `SUBVERSION` 7 -> 8: units factory-reset on first boot of this firmware
+
+---
+
 ## [1.8.1] - 2026-11-23
 
 ### Fixed
