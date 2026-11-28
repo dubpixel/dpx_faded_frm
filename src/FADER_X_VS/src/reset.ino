@@ -203,7 +203,7 @@ void resetNetStatic(){ //this is the IP that gets reset when the reset static is
   EEPROM.write(34, 192); // Static IP
   EEPROM.write(35, 168); // Static IP
   EEPROM.write(36, 1);   // Static IP
-  EEPROM.write(37, 222); // Static IP (default 192.168.1.222)
+  EEPROM.write(37, 130); // Static IP (default 192.168.1.130, the upstream factory address)
 
   EEPROM.write(38, 255); // Subnet Mask
   EEPROM.write(39, 255); // Subnet Mask

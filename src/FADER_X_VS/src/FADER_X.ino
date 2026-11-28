@@ -13,7 +13,7 @@
 
   **need to start writing some documentation. 
     -IP mode can be set while running. push and hold the button for 5 seconds and the information will echo to the serial monitor.
-    -default static IP is 192.168.1.222 (gateway 192.168.1.1, subnet 255.255.255.0)
+    -default static IP is 192.168.1.130 (gateway 192.168.1.1, subnet 255.255.255.0)
 */
 #include <QNEthernet.h>
 #include <EEPROM.h>
@@ -30,8 +30,8 @@
 using namespace qindesign::network;
 
 #define MAJOR 1
-#define SUBVERSION 11
-#define PATCH 6
+#define SUBVERSION 12
+#define PATCH 0
 #define DHCP_BUTTON 41 //dpx_faded_4 0.5.5. mistakenly used 41 instead of 40 , set this to 40 for normal operation
 #define STATIC_BUTTON 33 //this button works fine on both versions
 

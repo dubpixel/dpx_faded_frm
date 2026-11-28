@@ -20,11 +20,11 @@ Binds to localhost only (it can drive motors). Tests that move faders need the c
 ## Run against a real unit (command line)
 
 ```bash
-tools/bench_test.py 192.168.1.222                         # read-only: pages, JSON, steady positions
-tools/bench_test.py 192.168.1.222 --motors                # + polarity, deadman, disabled lockout (faders move)
-tools/bench_test.py 192.168.1.222 --motors --travel       # + full-travel span (drives into end stops)
-tools/bench_test.py 192.168.1.222 --sacn --iface 192.168.1.120   # sACN receive (unit must be in sACN mode)
-tools/bench_test.py 192.168.1.222 --serial /dev/cu.usbmodemXXXX  # serial command tests (pyserial)
+tools/bench_test.py 192.168.1.130                         # read-only: pages, JSON, steady positions
+tools/bench_test.py 192.168.1.130 --motors                # + polarity, deadman, disabled lockout (faders move)
+tools/bench_test.py 192.168.1.130 --motors --travel       # + full-travel span (drives into end stops)
+tools/bench_test.py 192.168.1.130 --sacn --iface 192.168.1.120   # sACN receive (unit must be in sACN mode)
+tools/bench_test.py 192.168.1.130 --serial /dev/cu.usbmodemXXXX  # serial command tests (pyserial)
 ```
 
 Useful flags: `--expect-rev 1`, `--expect-disabled 5,6,7,8` (for a 4-fader board), `--speed`,

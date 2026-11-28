@@ -416,7 +416,7 @@ void serveGET(EthernetClient client) {
       client.println("<header>FADER_X Configuration</header>");
       client.writeFully("<h3 style='padding:20px;'>Are you sure you want to perform a factory reset?</h3>");
       client.writeFully("<p style='padding:20px;'><a href='/doReset'>Reset</a>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href='./'>Cancel</a></p>");
-      client.writeFully("<p style='padding:20px;'>Admin IP after factory reset will be <u>192.168.1.222</u></p>");
+      client.writeFully("<p style='padding:20px;'>Admin IP after factory reset will be <u>192.168.1.130</u></p>");
       
     }else if(action==ACTION_200_FADER){
       client.println("HTTP/1.1 200 OK");

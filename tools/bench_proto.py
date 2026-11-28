@@ -266,7 +266,7 @@ def run(dev, host, port=80, only=None):
 
 def main():
     ap = argparse.ArgumentParser(description="Receive tests for every console protocol")
-    ap.add_argument("host", nargs="?", default="192.168.1.222")
+    ap.add_argument("host", nargs="?", default="192.168.1.130")
     ap.add_argument("--port", type=int, default=80)
     ap.add_argument("--only", default="", help="comma list of: " + ",".join(ALL))
     args = ap.parse_args()

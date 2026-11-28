@@ -17,11 +17,11 @@
 # Exit code is 0 only if no test FAILed (SKIPs are fine).
 #
 # Examples:
-#   tools/bench_test.py 192.168.1.222                  # read-only checks
-#   tools/bench_test.py 192.168.1.222 --motors         # + polarity/deadman/lockout
-#   tools/bench_test.py 192.168.1.222 --motors --travel --expect-disabled 5,6,7,8
-#   tools/bench_test.py 192.168.1.222 --sacn           # unit must be in sACN mode (RX on)
-#   tools/bench_test.py 192.168.1.222 --serial /dev/cu.usbmodem1234
+#   tools/bench_test.py 192.168.1.130                  # read-only checks
+#   tools/bench_test.py 192.168.1.130 --motors         # + polarity/deadman/lockout
+#   tools/bench_test.py 192.168.1.130 --motors --travel --expect-disabled 5,6,7,8
+#   tools/bench_test.py 192.168.1.130 --sacn           # unit must be in sACN mode (RX on)
+#   tools/bench_test.py 192.168.1.130 --serial /dev/cu.usbmodem1234
 #
 # ================================================================================
 

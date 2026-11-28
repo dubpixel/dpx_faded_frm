@@ -380,7 +380,7 @@ Build flag `-D USB_MIDI_SERIAL` enables combined USB MIDI + Serial mode on the T
 - **Button 2 (pin 41/40 depending on board rev), hold 5s** → toggles DHCP/static
 - **Serial Monitor (115200)** → logs mode switches, IP assignments, Ethernet link state changes, loop hang warnings
 - **Hung loop detection** → any `loop()` iteration taking >4ms prints a warning to serial
-- **Default network config**: static IP `192.168.1.222`, subnet `255.255.255.0`, gateway `192.168.1.1`, destination `192.168.1.120` (set in `resetNetStatic()` / `factoryReset()` in `reset.ino`; the web UI's invalid-entry fallbacks in `WebServerApply.ino` match)
+- **Default network config**: static IP `192.168.1.130`, subnet `255.255.255.0`, gateway `192.168.1.1`, destination `192.168.1.120` (set in `resetNetStatic()` / `factoryReset()` in `reset.ino`; the web UI's invalid-entry fallbacks in `WebServerApply.ino` match)
 - **Motherboard pin maps**:
   - Rev 1 (V1.0–1.3): `PINS_1_A/B`
   - Rev 2–3 (V1.4+): `PINS_2_A/B`
