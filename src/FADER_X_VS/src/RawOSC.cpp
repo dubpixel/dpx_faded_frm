@@ -89,6 +89,9 @@ void RawOsc::processOSC(OSCMessage msg){
   int channel = rest.toInt();
   if(channel < 1 || channel > 255){ return; }
 
+  // A fader message must carry a value: a packet cut off after the address would otherwise read as 0.
+  if(msg.getParamCount() < 1){ return; }
+
   float f = msg.getFloat(0);
   int n = msg.getInt(0);
   long target;

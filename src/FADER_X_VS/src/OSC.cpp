@@ -2,29 +2,45 @@
 #include <QNEthernet.h>
 using namespace qindesign::network;
 
+// Parses a received OSC packet. Every read is checked against `length`: a truncated or malformed
+// packet (no terminator, too many type tags, arguments that run past the end) used to be read
+// past the end of the data, and extra type tags overran the 6-slot arrays. Now any such packet
+// becomes an empty message (address "", no parameters), which no handler matches.
 OSCMessage::OSCMessage(char* buf, int length) {
-  int i=0;
-  while(buf[i] != 0){
-    this->addr+=buf[i];
-    i++;
+  for(byte k = 0; k < maxParamCount; k++){
+    paramTypes[k] = 0;
+    blobs[k].i = 0;
   }
 
-  while(buf[i] == 0){
+  int i = 0;
+  while(i < length && buf[i] != 0){
+    this->addr += buf[i];
     i++;
   }
-  i++;
+  if(i >= length){ this->addr = ""; return; }      // address never terminated
+
+  while(i < length && buf[i] == 0){ i++; }
+  if(i >= length){ return; }                       // address only, no type tag string: no arguments
+  i++;                                             // skip the ','
 
   int parameterCount = 0;
-  while(buf[i] != 0){
+  while(i < length && buf[i] != 0){
+    if(parameterCount >= maxParamCount){ this->addr = ""; return; }   // more arguments than we can hold
     paramTypes[parameterCount] = buf[i];
     parameterCount++;
     i++;
   }
+  if(i >= length){ this->addr = ""; for(byte k = 0; k < maxParamCount; k++){ paramTypes[k] = 0; } return; }
 
   i = i + (4 - i%4);
 
   for(byte j = 0; j<parameterCount; j++){
     if(paramTypes[j]=='i' || paramTypes[j]=='f'){
+      if(i + 4 > length){                          // argument cut off by the end of the packet
+        this->addr = "";
+        for(byte k = 0; k < maxParamCount; k++){ paramTypes[k] = 0; }
+        return;
+      }
       blobs[j].b[0] = buf[i+3];
       blobs[j].b[1] = buf[i+2];
       blobs[j].b[2] = buf[i+1];
@@ -34,12 +50,16 @@ OSCMessage::OSCMessage(char* buf, int length) {
     }else if(paramTypes[j]=='s'){
       char strBuf[1024];
       int l = 0;
-      while(buf[i]!=0){
+      while(i < length && buf[i]!=0 && l < (int)sizeof(strBuf)){
         strBuf[l] = buf[i];
         i++;
         l++;
       }
-      
+      if(i >= length){                             // string never terminated
+        this->addr = "";
+        for(byte k = 0; k < maxParamCount; k++){ paramTypes[k] = 0; }
+        return;
+      }
       int mem = malloc(l);
       memcpy(mem, strBuf, l);
       
@@ -202,6 +222,12 @@ void OSCMessage::addString(String p){
 
 String OSCMessage::getAddress(){
   return String(addr);
+}
+
+byte OSCMessage::getParamCount(){
+  byte n = 0;
+  while(n < maxParamCount && paramTypes[n] != 0){ n++; }
+  return n;
 }
 
 int OSCMessage::getInt(byte pos){
