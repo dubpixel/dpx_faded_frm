@@ -42,3 +42,13 @@ tools/bench_test.py 127.0.0.1 --port 8099 --motors --travel --sacn --sacn-unicas
 
 The mock models the documented firmware behavior; passing against it proves the harness logic,
 not the hardware. Keep it in sync with `Fader::testDrive()` and `WebServer.ino`.
+
+
+## Every protocol: bench_proto.py
+
+`tools/bench_proto.py HOST [--only x32,xair,digico,qlab,eos,midi]` plays each console in turn and checks the
+faders follow (about 25 s on the real unit, 4 faders). It switches the unit's mode and restores the original
+mode and ports at the end. MIDI needs `pip install mido python-rtmidi`; without them it is skipped. Use a
+virtualenv (`python3 -m venv v && v/bin/pip install mido python-rtmidi`) and run the script with `v/bin/python`.
+sACN and raw OSC keep their own suites (`bench_test.py --sacn`, `--osc`). Touch-to-transmit tests still
+need a hand (`--sacn-touch`, `--osc-touch`).
