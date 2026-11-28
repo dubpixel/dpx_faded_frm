@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.5] - 2026-11-28
+
+### Added
+- Serial CLI: one-letter shortcuts (`s` status, `x` stop, `h` help, `c` calibrate, `d` drive, `b` heartbeat; arguments work as before).
+- Serial CLI: characters are echoed as you type and backspace works (the `> ` prompt shows with the first character). Previously only the finished line was echoed.
+
+---
+
 ## [1.11.4] - 2026-11-28
 
 ### Added
