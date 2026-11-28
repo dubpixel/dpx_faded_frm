@@ -409,8 +409,25 @@ def _touch_test(dev, host, universe, iface, listen_port, join, channels, enabled
         bt.check(changed, "fader %d movement is sent on channel %d" % (f + 1, ch),
                  "slot values seen: %s" % sorted(set(values))[:8])
         if changed and samples:
-            # compare the last transmitted value with the fader's final position
-            final_pos = samples[-1][1]
+            # Hands off now: wait for the unit's next keepalive (every 0.8 s) so the last packet we
+            # compare carries the fader's FINAL position, not one from mid-move.
+            print("  (let go of the fader; waiting for it to settle, then checking the final value)", flush=True)
+            # Wait until the unit reports the fader at rest (not touched) for ~1 s, up to 10 s: comparing
+            # while the hand is still on it measured the hand, not the unit.
+            rest_since = None
+            wait_end = time.time() + 10
+            while time.time() < wait_end:
+                lst.collect(0.2, only_universe=universe)
+                if dev.status()["f"][f]["m"] == 0:
+                    rest_since = rest_since or time.time()
+                    if time.time() - rest_since >= 1.0:
+                        break
+                else:
+                    rest_since = None
+            tail = lst.collect(2.4, only_universe=universe)
+            seen.extend(tail)
+            values = [p["slots"][ch - 1] for t, p in seen]
+            final_pos = dev.status()["f"][f]["p"]
             sent = values[-1]
             expected = final_pos * 255 // 1023
             bt.check(abs(sent - expected) <= 12, "transmitted value matches the fader position",
