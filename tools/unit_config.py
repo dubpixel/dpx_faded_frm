@@ -121,11 +121,22 @@ def with_values(fields, updates):
     return out
 
 
-def apply(host, updates, port=80, settle=4.0):
-    """Scrapes the current form, applies `updates`, posts it, waits, returns the new form."""
+def apply(host, updates, port=80, settle=2.0):
+    """Scrapes the current form, applies `updates`, posts it, waits, returns the new form.
+
+    After a save the unit replays a ~1.4 s startup animation before it processes input, so
+    nothing is sent for `settle` seconds (keep it >= 1.6). Instead of a blind longer sleep
+    the web page is then polled until it answers, which returns as soon as the unit is up."""
     post(host, with_values(scrape(host, port), updates), port)
     time.sleep(settle)
-    return scrape(host, port)
+    last = None
+    for _ in range(20):                 # up to ~10 s more if the unit is slow to come back
+        try:
+            return scrape(host, port)
+        except Exception as e:          # not answering yet (still animating / rebinding)
+            last = e
+            time.sleep(0.5)
+    raise last
 
 
 def sacn_updates(rx=None, tx=None, universe=None, priority=None):
