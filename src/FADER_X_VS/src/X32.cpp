@@ -26,6 +26,7 @@ void X32::setup(){
     udpPort = 10024;
   }
 
+  udp.setReceiveQueueCapacity(16);   // default queue holds 1 packet: a burst of messages lost all but one
   udp.begin(udpPort);
   
   initialIndex = 0;
@@ -52,11 +53,15 @@ void X32::loop(){
     
   }
 
-  int size = udp.parsePacket();
-  if (size > 0 && size <= sizeof(buf)) {
-    udp.read(buf, size);
-    OSCMessage msgIn(buf, size);
-    processOSC(msgIn);
+  // Drain what has arrived (capped so a flood cannot stall the fader loops).
+  for(byte n = 0; n < 16; n++){
+    int size = udp.parsePacket();
+    if(size <= 0){ break; }
+    if(size <= (int)sizeof(buf)){
+      udp.read(buf, size);
+      OSCMessage msgIn(buf, size);
+      processOSC(msgIn);
+    }
   }
  
 }

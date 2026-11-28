@@ -21,6 +21,7 @@ void parseMIDI(byte channel, byte fader, byte value) {
 
 void QLab::setup(){
   usbMIDI.setHandleControlChange(parseMIDI);
+  this->udp.setReceiveQueueCapacity(16);   // default queue holds 1 packet: a burst of replies lost all but one
   this->udp.begin(53001);
   Serial.println("QLab started");
 }
@@ -48,13 +49,17 @@ void QLab::loop(){
     this->heartbeat();
   }
 
-  int size = udp.parsePacket();
-  if (0 < size && size <= sizeof(buf)) {
-    udp.read(buf, size);
-    OSCMessage msgIn(buf, size);
-    parseOSC(msgIn);
-  }else if(0 < size){
-    Serial.println("packet too big");
+  // Drain what has arrived (capped so a flood cannot stall the fader loops).
+  for(byte n = 0; n < 16; n++){
+    int size = udp.parsePacket();
+    if(size <= 0){ break; }
+    if(size <= (int)sizeof(buf)){
+      udp.read(buf, size);
+      OSCMessage msgIn(buf, size);
+      parseOSC(msgIn);
+    }else{
+      Serial.println("packet too big");
+    }
   }
 
   usbMIDI.read(midi.listenChannel);
