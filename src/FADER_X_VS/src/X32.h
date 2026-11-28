@@ -14,6 +14,7 @@ class X32 {
     void initialRequest();
     
   public:
+    void stop();   // release the UDP socket (called when another mode is selected)
     void setup();
     void loop();
     

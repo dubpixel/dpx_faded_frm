@@ -153,6 +153,12 @@ void newSettings(){
   net.loadEEPROM();
   net.setup();
   
+  // Release every protocol socket first: a mode left bound can hold a port the next one needs.
+  rawosc.stop();
+  qlab.stop();
+  x32.stop();
+  digico.stop();
+
   if(globalMode==OP_Midi || globalMode==OP_Midi_NoMotor){
     midi.setup();
     
