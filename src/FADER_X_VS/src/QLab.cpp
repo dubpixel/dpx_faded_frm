@@ -233,3 +233,9 @@ void QLab::heartbeat(){
 boolean QLab::doMidiBehavior(){
   return this->midiEnabled && (globalPage==2 || globalPage==3);
 }
+
+// Releases the UDP socket so another mode can bind the same port (a socket left bound by a
+// previous mode used to block it: QLab could not bind 53001 after raw OSC had used it).
+void QLab::stop(){
+  this->udp.stop();
+}

@@ -13,6 +13,7 @@ class DiGiCo {
     char buf[Ethernet.mtu() - 20 - 8];
 
   public:
+    void stop();   // release the UDP socket (called when another mode is selected)
     void setup();
     void loop();
     

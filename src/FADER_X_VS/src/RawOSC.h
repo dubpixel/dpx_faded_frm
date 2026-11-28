@@ -35,6 +35,7 @@ class RawOsc {
     boolean listening = false;
 
   public:
+    void stop();   // release the UDP socket (called when another mode is selected)
     void setup();
     void loop();
     void touchEvent(int channel, Fader *fader);
