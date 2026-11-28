@@ -272,7 +272,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
     sender = Sender(host, universe, unicast, iface)
     try:
         drive_to_level(dev, sender, channels, enabled, 128, tol, timeout_s)
-        base = positions(dev, enabled)
+        base = bt.settled_positions(dev, enabled)
         slots = slots_for(channels, enabled, 255)
         good = bt.build_e131(universe, slots, 1)
 
@@ -301,7 +301,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
         section("sACN receive: universe setting")
         other = universe + 1
         uc.apply(host, uc.sacn_updates(universe=other), port)
-        base = positions(dev, enabled)
+        base = bt.settled_positions(dev, enabled)
         end = time.time() + 0.6
         while time.time() < end:
             sender.send(slots_for(channels, enabled, 255), universe)   # old universe
@@ -355,10 +355,12 @@ def _tx_tests(dev, host, port, universe, iface, listen_port, join, channels, ena
             bt.record("INFO", "packets lost before the tester", "%d of %d (Wi-Fi multicast? use a wired --iface)" % (
                 missed, missed + len(pkts)))
 
-        gaps = [pkts[i + 1][0] - pkts[i][0] for i in range(len(pkts) - 1)]
-        # The shortest gap is the real send period; lost packets only make some gaps longer.
-        shortest = min(gaps)
-        bt.check(0.5 <= shortest <= 1.1, "keepalive about every 800 ms", "shortest gap %.2f s" % shortest)
+        # Send period = elapsed time / packets the unit says it sent (its sequence counter), so lost
+        # packets and multicast arriving in bursts (Wi-Fi) do not distort it.
+        sent = sum(steps)
+        elapsed = pkts[-1][0] - pkts[0][0]
+        period = elapsed / sent if sent else 0.0
+        bt.check(0.6 <= period <= 1.0, "keepalive about every 800 ms", "average %.2f s over %d packets sent" % (period, sent))
 
         # Priority and universe changes must show up on the wire.
         uc.apply(host, uc.sacn_updates(priority=77), port)

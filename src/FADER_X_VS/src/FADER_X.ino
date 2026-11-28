@@ -31,7 +31,7 @@ using namespace qindesign::network;
 
 #define MAJOR 1
 #define SUBVERSION 12
-#define PATCH 0
+#define PATCH 3
 #define DHCP_BUTTON 41 //dpx_faded_4 0.5.5. mistakenly used 41 instead of 40 , set this to 40 for normal operation
 #define STATIC_BUTTON 33 //this button works fine on both versions
 
@@ -107,7 +107,7 @@ byte sacnPriority  = 100;
 
 void setup() {
   Serial.begin(115200);
-  if(EEPROM.read(21)>=3){
+  if(EEPROM.read(21)==3){
     Serial8.begin(31250);
   }
   
@@ -235,7 +235,7 @@ void loop() {
   }
 
 
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){
     while (Serial8.available() > 0) {
       char incomingByte = Serial8.read();
   
@@ -327,7 +327,7 @@ void knobEvent(byte index, int direction, int value){
 
 
 void proLabel(byte index, byte pos, String text){
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){
     Serial8.write('L');
     Serial8.print(index);
     Serial8.write('/');

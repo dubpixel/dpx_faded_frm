@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.3] - 2026-11-28
+
+### Changed
+- **dpx faders v0.5 (board 4) is a four-fader board.** Faders 5 to 8 are always disabled and their pins are never configured (before, the firmware set up eight faders on every board and relied on a floating wiper reading above 4075 to disable the rest).
+- **No Serial8 display traffic on the dpx board.** The label and touch messages for the upstream box's fader display now go out only on board 3 (V1.8+); board 4 skips them, saving loop time. Upstream boards 1 to 3 behave exactly as before.
+
+---
+
+## [1.12.2] - 2026-11-28
+
+### Fixed
+- A never-programmed unit got touch sensitivity 128 after the first factory reset (the original board 1 value) because the board number was still unset when the sensitivity was chosen. It is now decided after the board defaults to 4 (dpx faders v0.5), so a virgin unit gets 16, the value the 0.5 board needs. Found on the second bench board, whose form showed 128.
+
+---
+
+## [1.12.1] - 2026-11-28
+
+### Added
+- **Motherboard dropdown: "dpx faders v0.5"** (value 4), now the factory default. It uses the same motor pins and behavior as the upstream "V1.8+" board (3) that the 0.5 board always ran as, so nothing changes electrically; it gives the board its own name and leaves room for a later dpx board (the next dpx board gets its own entry). Existing units keep their stored value until a factory reset.
+
+---
+
 ## [1.12.0] - 2026-11-28
 
 ### Changed

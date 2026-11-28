@@ -254,6 +254,15 @@ def settle(dev, f, timeout=SETTLE_S):
     wait_until(steady, timeout, 0.0)
 
 
+def settled_positions(dev, enabled, timeout=2.0):
+    """Waits until every listed fader has stopped moving, then returns {index: position}.
+    A baseline taken while a fader is still coasting made "nothing may move" tests fail."""
+    for f in enabled:
+        settle(dev, f, timeout)
+    s = dev.status()
+    return dict((i, s["f"][i]["p"]) for i in enabled)
+
+
 def position(dev, f):
     return dev.status()["f"][f]["p"]
 

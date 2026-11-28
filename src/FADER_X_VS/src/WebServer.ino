@@ -200,6 +200,7 @@ String tuningTemplate = "<table class='block'>"
     "<option value='1' {mb-1}>V1.0 - 1.3</option>"
     "<option value='2' {mb-2}>V1.4 - 1.7</option>"
     "<option value='3' {mb-3}>V1.8+</option>"
+    "<option value='4' {mb-4}>dpx faders v0.5</option>"
   "</select></td><td class='note'>Motherboard revision</td></tr>"
   "<tr><td>Rotated</td><td><input type='checkbox' name='rot' {rot}></td><td class='note'>For mounting the FADER_X upside-down</td></tr>"
 "</table>";
@@ -508,18 +509,9 @@ void generateIndex(){
     temp.replace("{rot}", "");
   }
 
-  if(globalMotherboardRevision==1){
-    temp.replace("{mb-1}", "selected");
-    temp.replace("{mb-2}", "");
-    temp.replace("{mb-3}", "");
-  }else if(globalMotherboardRevision==2){
-    temp.replace("{mb-1}", "");
-    temp.replace("{mb-2}", "selected");
-    temp.replace("{mb-3}", "");
-  }else if(globalMotherboardRevision==3){
-    temp.replace("{mb-1}", "");
-    temp.replace("{mb-2}", "");
-    temp.replace("{mb-3}", "selected");    
+  // Only the selected board gets "selected"; the others are blanked.
+  for(byte rev = 1; rev <= 4; rev++){
+    temp.replace("{mb-" + String(rev) + "}", globalMotherboardRevision == rev ? "selected" : "");
   }
 
   char LocalIPBuf[15];
