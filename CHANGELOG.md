@@ -99,6 +99,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `bench_test.py` run as a script loaded itself a second time when `bench_sacn.py` imported it, so sACN results were missing from the summary and exit code
+## [1.8.10] - 2026-11-25
+
+### Added
+- `agent_reference/dpx_faded_frm-single-board-BRIEFING-2026-11-25-v1.md`: briefing for an agent resuming firmware work on the single-board dpx_faded hardware (hardware status and rev 1.0 plan, owner's stated direction before the modular v2 design, branch map, open issues, measured facts, bench setup, lessons, working agreements)
 
 ---
 
