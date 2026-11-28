@@ -6,9 +6,9 @@ This document provides operational directives for AI coding assistants (GitHub C
 
 ## PROJECT: dpx_faded_frm
 
-**Status:** v1.11.0 — sACN, raw OSC, per-fader calibration, `/motor` test page, serial CLI, bench test tools; hardware-tested except calibration, touch-to-transmit and the older protocols ✅
+**Status:** v1.12.3 release candidate: MIDI, QLab, Eos, DiGiCo, X32 / X Air, sACN and raw OSC, per-fader calibration, serial CLI with shortcuts, dpx faders v0.5 board option; tested on two bench boards (suite 132 pass, protocols 24 of 24, touch transmit for MIDI / OSC / sACN) ✅
 **Branch:** `main` holds everything (default branch: `main`)
-**Version File:** `VERSION` (currently 1.11.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 11) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
+**Version File:** `VERSION` (currently 1.12.3). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 12) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
 
 ### Architecture (2-minute summary)
 
