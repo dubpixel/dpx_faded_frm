@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.2] - 2026-11-28
+
+### Fixed
+- OSC parser read past the end of the packet: a truncated message (address with no terminator, cut-off argument, unterminated string) was parsed from stale buffer bytes, and more than 6 type tags overran the parameter arrays. Every read is now bounds-checked against the packet length, and a malformed message becomes empty (address ""), which no handler matches. Valid messages parse exactly as before. Affects every OSC mode (QLab, Eos, X32, DiGiCo, raw OSC, page port).
+
+---
+
 ## [1.11.1] - 2026-11-28
 
 ### Fixed

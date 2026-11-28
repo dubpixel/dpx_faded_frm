@@ -33,6 +33,7 @@ class OSCMessage{
     OSCMessage(String address);
     
     String getAddress();
+    byte getParamCount();   // number of arguments actually parsed (0 for address-only or malformed)
     int getInt(byte pos);
     float getFloat(byte pos);
     String getString(byte pos);
