@@ -6,9 +6,9 @@ This document provides operational directives for AI coding assistants (GitHub C
 
 ## PROJECT: dpx_faded_frm
 
-**Status:** v1.9.0 — sACN (E1.31) mode; default static IP 192.168.1.222; `/motor` test page; serial CLI; per-fader wiper calibration ✅
-**Branch:** `feature/fader-calibration` (default branch: `main`)
-**Version File:** `VERSION` (currently 1.9.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 8) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
+**Status:** v1.11.0 — sACN, raw OSC, per-fader calibration, `/motor` test page, serial CLI, bench test tools; hardware-tested except calibration, touch-to-transmit and the older protocols ✅
+**Branch:** `main` holds everything (default branch: `main`)
+**Version File:** `VERSION` (currently 1.11.0). The firmware embeds its own `MAJOR`/`SUBVERSION` defines (currently 1 / 11) in `src/FADER_X_VS/src/FADER_X.ino`, used for the EEPROM version check — keep both in sync when bumping MAJOR/MINOR.
 
 ### Architecture (2-minute summary)
 
