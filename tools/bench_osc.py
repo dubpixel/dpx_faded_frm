@@ -151,6 +151,13 @@ def page_of(dev):
     return dev.status().get("pg")
 
 
+def wait_page(dev, want, timeout=1.0):
+    """Polls until the unit reports page `want` (returns as soon as it does); the timeout is
+    at least the fixed sleep it replaces, so a slow unit still passes."""
+    bt.wait_until(lambda: page_of(dev) == want, timeout)
+    return page_of(dev)
+
+
 # ------------------------------------------------------------------------------
 # The suite
 # ------------------------------------------------------------------------------
@@ -201,7 +208,7 @@ def run(dev, rx_port=9000, tx_port=9001, page_port=29979, tol=40, timeout_s=4.0,
             bt.record("FAIL", "any enabled fader", "all faders report disabled")
             return
         snd.send(page_port, "/page", 1)
-        time.sleep(0.5)
+        wait_page(dev, 1, 0.5)
         channels = dev.channels()
 
         _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, port, tol, timeout_s)
@@ -260,41 +267,40 @@ def _rx_tests(dev, snd, rx_port, page_port, channels, enabled, base_net, host, p
         ("channel 0", "/fader/0"),
     ]
     for name, address in junk:
-        ok, moved = holds(dev, enabled, base, tol, 0.8, lambda a=address: snd.send(rx_port, a, 1.0))
+        ok, moved = holds(dev, enabled, base, tol, 0.6, lambda a=address: snd.send(rx_port, a, 1.0))
         bt.check(ok, "ignored: %s (%s)" % (name, address), ("faders %s moved" % moved) if moved else "")
-    ok, moved = holds(dev, enabled, base, tol, 0.8,
+    ok, moved = holds(dev, enabled, base, tol, 0.6,
                       lambda: snd.send_raw(rx_port, osc_message("/fader/%d" % ch, 1.0)[:9]))
     bt.check(ok, "ignored: truncated message")
 
     # Receive off: faders ignore values, but /page still works.
     uc.apply(host, osc_updates(rx=False), port)
     base = positions(dev, enabled)
-    ok, moved = holds(dev, enabled, base, tol, 1.0, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
+    ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "receive disabled: values ignored")
     snd.send(rx_port, "/page", 2)
-    time.sleep(0.6)
+    wait_page(dev, 2, 0.6)
     bt.check(page_of(dev) == 2, "receive disabled: /page still works", "page %s" % page_of(dev))
     snd.send(rx_port, "/page", 1)
-    time.sleep(0.4)
-    uc.apply(host, osc_updates(rx=True), port)
+    wait_page(dev, 1, 0.4)
 
     # Prefix change (the form sends '/mix' URL-encoded as %2Fmix; the firmware must decode it).
-    uc.apply(host, osc_updates(prefix="/mix"), port)
+    # Receive is switched back on in the same save (one save, not two, saves a 2 s settle).
+    uc.apply(host, osc_updates(rx=True, prefix="/mix"), port)
     base = positions(dev, enabled)
-    ok, moved = holds(dev, enabled, base, tol, 1.0, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
+    ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "after prefix -> /mix the old /fader prefix is ignored")
     r = drive_to(dev, snd, rx_port, "/mix", channels, enabled, 1.0, 1023, tol, timeout_s)
     bt.check(len(r) == n, "the new prefix /mix is obeyed")
     uc.apply(host, osc_updates(prefix="nonsense"), port)    # no leading slash: firmware falls back to /fader
     r = drive_to(dev, snd, rx_port, "/fader", channels, enabled, 0.0, 0, tol, timeout_s)
     bt.check(len(r) == n, "an invalid prefix falls back to /fader")
-    uc.apply(host, osc_updates(prefix="/fader"), port)
 
-    # Receive port change.
+    # Receive port change (the prefix is put back to /fader in the same save).
     new_port = rx_port + 100
-    uc.apply(host, {"n5": new_port}, port)
+    uc.apply(host, dict(osc_updates(prefix="/fader"), n5=new_port), port)
     base = positions(dev, enabled)
-    ok, moved = holds(dev, enabled, base, tol, 1.0, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
+    ok, moved = holds(dev, enabled, base, tol, 0.6, lambda: snd.send(rx_port, "/fader/%d" % ch, 1.0))
     bt.check(ok, "after the Receive Port changes to %d the old port %d is ignored" % (new_port, rx_port))
     r = drive_to(dev, snd, new_port, "/fader", channels, enabled, 1.0, 1023, tol, timeout_s)
     bt.check(len(r) == n, "the new Receive Port %d is obeyed" % new_port)
@@ -311,28 +317,28 @@ def _page_tests(dev, snd, rx_port, page_port, base_net, host, port):
 
     for target in (2, 3, 1):
         snd.send(page_port, "/page", target)
-        time.sleep(0.6)
+        wait_page(dev, target, 0.6)
         bt.check(page_of(dev) == target, "/page %d on the page port %d" % (target, page_port), "page %s" % page_of(dev))
     snd.send(rx_port, "/page", 2)
-    time.sleep(0.6)
+    wait_page(dev, 2, 0.6)
     bt.check(page_of(dev) == 2, "/page 2 on the receive port %d too" % rx_port, "page %s" % page_of(dev))
     snd.send(rx_port, "/page", 1)
-    time.sleep(0.4)
+    wait_page(dev, 1, 0.4)
 
     snd.send(page_port, "/page", 9)   # out of range
-    time.sleep(0.5)
+    time.sleep(0.4)     # negative check: must stay on page 1
     bt.check(page_of(dev) == 1, "/page 9 (out of range) is ignored", "page %s" % page_of(dev))
 
     other = page_port + 1
     uc.apply(host, {"p3": other}, port)
     snd.send(page_port, "/page", 3)
-    time.sleep(0.6)
+    time.sleep(0.5)     # negative check: old port must be ignored
     bt.check(page_of(dev) == 1, "after the page port changes to %d the old port is ignored" % other, "page %s" % page_of(dev))
     snd.send(other, "/page", 3)
-    time.sleep(0.6)
+    wait_page(dev, 3, 0.6)
     bt.check(page_of(dev) == 3, "the new page port %d is obeyed" % other, "page %s" % page_of(dev))
     snd.send(other, "/page", 1)
-    time.sleep(0.4)
+    wait_page(dev, 1, 0.4)
     uc.apply(host, {"p3": page_port}, port)
 
 

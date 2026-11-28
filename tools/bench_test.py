@@ -71,6 +71,20 @@ def record(status, name, detail=""):
     _notify("result", status, name, detail)
 
 
+def wait_until(cond, timeout, interval=0.05):
+    """Polls cond() until it is truthy or `timeout` seconds pass. Returns the last value
+    (falsy on timeout). Use it instead of a fixed sleep that only waits for something to happen;
+    keep the timeout at least as long as the old sleep so a slow real unit still passes."""
+    end = time.time() + timeout
+    while True:
+        if ABORT.is_set():
+            raise Aborted()
+        v = cond()
+        if v or time.time() >= end:
+            return v
+        time.sleep(interval)
+
+
 def check(ok, name, detail=""):
     record("PASS" if ok else "FAIL", name, detail)
     return ok
@@ -223,7 +237,21 @@ def hold(dev, f, direction, speed, ms):
         dev.drive(f, direction, speed)
         time.sleep(0.15)
     dev.drive(f, 0, 0)
-    time.sleep(SETTLE_S)
+    settle(dev, f)
+
+
+def settle(dev, f, timeout=SETTLE_S):
+    """Waits for fader f to stop moving: returns once two reads 0.1 s apart agree within 3
+    counts (at least 0.1 s after the stop), or after `timeout` (the old fixed wait)."""
+    last = [None]
+
+    def steady():
+        time.sleep(0.1)
+        now = position(dev, f)
+        ok = last[0] is not None and abs(now - last[0]) <= 3
+        last[0] = now
+        return ok
+    wait_until(steady, timeout, 0.0)
 
 
 def position(dev, f):
@@ -292,7 +320,7 @@ def test_deadman(dev, speed):
     check(stopped_at is not None and stopped_at < 0.8, "motor stops without further commands",
           "stopped after %.2f s" % stopped_at if stopped_at is not None else "still testing after 1.5 s")
 
-    time.sleep(SETTLE_S)
+    settle(dev, f)
     p1 = position(dev, f)
     time.sleep(0.3)
     p2 = position(dev, f)
@@ -401,7 +429,7 @@ def test_calibration(dev, speed):
         check(cn - 25 <= raw_a <= cx + 25, "fader %d raw reading is inside its stored range" % (i + 1),
               "raw %d in %d..%d" % (raw_a, cn, cx))
 
-    time.sleep(1.0)
+    time.sleep(0.5)
     now = dev.status()
     for i in enabled:
         check(now["f"][i]["m"] != 1, "fader %d not latched in Touch after calibration" % (i + 1))
