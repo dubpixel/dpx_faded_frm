@@ -5,7 +5,7 @@ static byte defaultMotorScaleFactor = 3;
 static byte defaultStaticIP[4] = {192, 168, 1, 130};
 static byte defaultSubnetIP[4] = {255, 255, 255, 0};
 static byte defaultGatewayIP[4] = {192, 168, 1, 1};
-static byte defaultDestinationIP[4] = {192, 168, 1, 222};
+static byte defaultDestinationIP[4] = {192, 168, 1, 120};   // same as the factory destination (reset.ino)
 
 boolean applySettings(EthernetClient*client, String*b){
 

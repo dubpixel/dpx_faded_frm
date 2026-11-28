@@ -27,7 +27,7 @@ String headTemplate = "<!DOCTYPE HTML>\n"
 String bodyTemplate = "<body>"
 "<header>FADER_X Configuration"
   "<button form='main' type='Submit'>Apply Settings</button>"
-  "<a href='/motor'>Motor Test</a><a href='/reset'>Factory Reset</a><a href='https://github.com/stagehacks/FADER_X' target='_blank'>Readme</a><a>Version {v1}.{v2}.{v3}</a>"
+  "<a href='/motor'>Motor Test</a><a href='/reset'>Factory Reset</a><a href='https://github.com/dubpixel/dpx_faded_frm' target='_blank'>Readme</a><a>Version {v1}.{v2}.{v3}</a><a>SN {sn}</a>"
 "</header>"
 "<form id='main' method='post' action='/apply'>"
 "<input value='{tok1}{tok2}{tok3}{tok4}' name='sessionToken' type='hidden'>"
@@ -496,6 +496,10 @@ void generateIndex(){
   temp.replace("{v1}", versionMajor);
   temp.replace("{v2}", versionMinor);
   temp.replace("{v3}", versionSub);
+  {
+    char sn[SERIAL_NUMBER_MAX + 1];
+    temp.replace("{sn}", readSerialNumber(sn) ? String(sn) : String("not set"));
+  }
 
   temp.replace("{touch-sense}", globalTouchSensitivity);
   temp.replace("{msg-wait}", globalMessageWaitMillis);

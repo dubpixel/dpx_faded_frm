@@ -3,7 +3,7 @@
 # 🎚FADER_X - ORIGINAL FIRMWARE README
 <img align="right" width="50%" src="https://user-images.githubusercontent.com/919746/194739740-1c61ea77-3ebf-4fb3-a23e-a366f80e08b2.png">
 
-Teensy Firmware for FADER_4 and FADER_8 motorized fader banks from [Stage Hacks](https://www.stagehacks.com/store). Download the latest FADER_X firmware on the [Releases](https://github.com/stagehacks/FADER_X/releases) page.
+Teensy Firmware for FADER_4 and FADER_8 motorized fader banks, originally from [Stage Hacks](https://www.stagehacks.com) (their store page is no longer online). This fork is maintained by dubpixel; hardware is available at [triangle-ears.com](https://triangle-ears.com). Download the latest firmware on this project's [Releases](https://github.com/dubpixel/dpx_faded_frm/releases) page.
 
 ## Supports
 - Generic MIDI
@@ -114,7 +114,7 @@ Holding down the buttons labeled `DHCP` or `Static` for 5 seconds will reset the
 # Reprogramming a FADER_X Device
 ## From precompiled .hex file
 1) Install [Teensy Loader](https://www.pjrc.com/teensy/loader.html)
-2) Download the latest binary from [Releases](https://github.com/stagehacks/FADER_X/releases)
+2) Download the latest binary from [Releases](https://github.com/dubpixel/dpx_faded_frm/releases)
 3) Open Teensy Loader
 4) Press the indicated button on your Teensy
 5) Click the `Open HEX File` icon in Teensy Loader and select the binary file

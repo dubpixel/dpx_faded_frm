@@ -52,3 +52,7 @@ mode and ports at the end. MIDI needs `pip install mido python-rtmidi`; without 
 virtualenv (`python3 -m venv v && v/bin/pip install mido python-rtmidi`) and run the script with `v/bin/python`.
 sACN and raw OSC keep their own suites (`bench_test.py --sacn`, `--osc`). Touch-to-transmit tests still
 need a hand (`--sacn-touch`, `--osc-touch`).
+
+## Network note: use a wired link for sACN
+
+The sACN tests listen for multicast. Over Wi-Fi the Mac drops or batches multicast packets, which looks like a firmware problem (missed keepalives, odd gaps). The tests tolerate some loss and measure the send period from the unit's sequence counter, but a wired connection (`--iface <wired IP>`) is the reliable way to run them. The unit's default address is 192.168.1.130.

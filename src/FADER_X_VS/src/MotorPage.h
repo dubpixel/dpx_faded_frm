@@ -38,6 +38,7 @@ function show(j){
   document.getElementById('calall').disabled=(j.cal>=0);
   for(var i=0;i<8;i++){
     var f=j.f[i],dis=(f.m<0);
+    document.getElementById('p'+i).parentNode.style.display=(j.rev==4&&i>=4)?'none':'';   // dpx board: 4 faders only
     document.getElementById('p'+i).textContent=f.a+' / '+f.b;
     document.getElementById('b'+i).value=f.p;
     document.getElementById('v'+i).textContent=f.p+' (raw '+f.r+')';

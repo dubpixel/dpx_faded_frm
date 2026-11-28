@@ -176,7 +176,7 @@ The live fader position ticker at the bottom of the page polls `/fader` JSON eve
 | 17 | 1 | `motorSpeedScale` |
 | 18 | 2 | `motorFrequency` (PWM Hz) |
 | 20 | 1 | Rotated (0/1) |
-| 21 | 1 | Motherboard revision (1/2/3) |
+| 21 | 1 | Motherboard revision: 1 = V1.0-1.3, 2 = V1.4-1.7, 3 = V1.8+, 4 = dpx faders v0.5 (factory default on a never-programmed unit; a valid stored value survives a factory reset). Board 4 has four faders (5-8 disabled, pins unconfigured), no Serial8 display traffic, DHCP button on pin 41 |
 | 22 | 1 | Touch sensitivity |
 | 24 | 1 | Global mode (`OP_*` value) |
 | 29 | 1 | MIDI page control enable (0/1) |
@@ -211,6 +211,7 @@ The live fader position ticker at the bottom of the page polls `/fader` JSON eve
 | 192 | 1 | Raw OSC send format: 0 float 0-1, 1 int 0-1023, 2 int 0-255 |
 | 193–194 | 2 | OSC page-control UDP port (uint16, default 29979) |
 | 195–210 | 16 | Raw OSC address prefix (NUL padded, default `/fader`) |
+| 4200–4215 | 16 | Unit serial number (ASCII letters, digits, `-`, `_`, NUL padded; blank = unset). Set once with the serial command `serial SN1001`; `serial force <text>` overwrites. Survives factory reset because the reset writes only named addresses. Teensy 4.1 EEPROM is 4284 bytes (0-4283); addresses 211-4199 are free |
 
 **Next free addresses**: 155+ (the calibration branch uses 155–186); 211+ otherwise
 **Next free addresses**: 187+
@@ -338,7 +339,7 @@ If the mode needs its own config fields:
 | `globalFaderChannels[32]` | `byte[]` | Channel assignments (8 faders × 4 pages) |
 | `globalPage` | `byte` | Active fader page, 0-indexed (0–3) |
 | `globalRotated` | `boolean` | Flip motor direction for upside-down mounting |
-| `globalMotherboardRevision` | `byte` | 1/2/3 — selects H-bridge pin array |
+| `globalMotherboardRevision` | `byte` | 1-4 — selects H-bridge pin array (1 = `PINS_1_*`; 2, 3 and 4 = `PINS_2_*`) |
 | `globalTouchSensitivity` | `byte` | Analog delta threshold to detect a touch |
 | `globalMessageWaitMillis` | `unsigned short` | Min ms between outgoing OSC/MIDI messages |
 | `globalMotorMinSpeed` | `int` | Minimum PWM value for any motor movement |

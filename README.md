@@ -86,7 +86,7 @@
 
 > 🍴 Forked from [stagehacks/FADER_X](https://github.com/stagehacks/FADER_X) — modified and maintained by [dubpixel](https://www.dubpixel.tv).
 
-Tensy 4.1 firmware for the [FADER_4 and FADER_8](https://www.stagehacks.com/store) motorized fader banks by Stage Hacks.
+Teensy 4.1 firmware for the FADER_4 and FADER_8 motorized fader banks, originally by [Stage Hacks](https://www.stagehacks.com). Hardware: [triangle-ears.com](https://triangle-ears.com).
 
 **Supports:**
 - Generic MIDI
@@ -306,7 +306,7 @@ Distributed under the MIT License. See `LICENSE.txt` for more information.
 ## Acknowledgments
 
   * [sparks-alec](https://github.com/stagehacks/FADER_X) — original FADER_X firmware this is forked from
-  * [Stage Hacks](https://www.stagehacks.com) — FADER_4 / FADER_8 hardware
+  * [Stage Hacks](https://www.stagehacks.com) — the original FADER_4 / FADER_8 project
   * [ssilverman/QNEthernet](https://github.com/ssilverman/QNEthernet) — Ethernet library for Teensy 4.1
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>

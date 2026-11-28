@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.6] - 2026-11-28
+
+### Fixed
+- The web form's destination IP fallback is now 192.168.1.120, the same as the factory destination (it was 192.168.1.222, an old unit address).
+- The motor test page and the serial `status` output show only four faders on the dpx faders v0.5 board.
+
+### Changed
+- Removed the unused upstream `TeensySACN` library from `platformio.ini` (the sACN driver is the local `lib/SACN`).
+- Docs: EEPROM map (board values, serial number at 4200), AGENTS gotchas, tools README (use a wired link for sACN), and a refreshed briefing `agent_reference/dpx_faded_frm-single-board-BRIEFING-2026-11-28-v2.md`.
+- Test tools: the Eos test allows the unit's one retry on its first connection.
+
+---
+
+## [1.12.5] - 2026-11-28
+
+### Fixed
+- Docs no longer send readers to dead or upstream-only pages: the Stage Hacks store link (404) is replaced by triangle-ears.com, and the "Releases" links in `FADER_X_README.md` now open this project's releases page. Credits to the upstream authors are unchanged. Fixed the typo "Tensy" in `README.md`.
+
+---
+
+## [1.12.4] - 2026-11-28
+
+### Fixed
+- The web page header "Readme" link pointed to the upstream stagehacks/FADER_X repository; it now opens this project, github.com/dubpixel/dpx_faded_frm.
+
+### Added
+- **Unit serial number**: 16 bytes at EEPROM 4200, kept across factory resets and version bumps. Serial commands: `serial` shows it, `serial SN1001` sets it once (refuses to overwrite), `serial force <text>` overwrites. Shown in `status`, and on the web page header as "SN ...". Letters, digits, `-` and `_`, up to 15 characters. No stored-layout change to existing settings, so updating does not factory reset the unit.
+
+---
+
 ## [1.12.3] - 2026-11-28
 
 ### Changed

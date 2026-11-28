@@ -580,7 +580,10 @@ def test_serial(port, dev, speed):
         out = serial_cmd(ser, "status", STATUS_END)  # dump ends with a 24-dash rule
         s = parse_status(out)
         check(s["firmware"] is not None, "status reports firmware", str(s["firmware"]))
-        check(len(s["faders"]) == 8, "status lists 8 faders", "%d parsed" % len(s["faders"]))
+        # The dpx faders v0.5 board (revision 4) has four faders and the status lists only those.
+        board4 = dev is not None and dev.status().get("rev") == 4
+        want = 4 if board4 else 8
+        check(len(s["faders"]) == want, "status lists %d faders" % want, "%d parsed" % len(s["faders"]))
         if dev is not None:
             try:
                 http = dev.status()
