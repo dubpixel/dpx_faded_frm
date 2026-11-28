@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.3] - 2026-11-28
+
+### Changed
+- **dpx faders v0.5 (board 4) is a four-fader board.** Faders 5 to 8 are always disabled and their pins are never configured (before, the firmware set up eight faders on every board and relied on a floating wiper reading above 4075 to disable the rest).
+- **No Serial8 display traffic on the dpx board.** The label and touch messages for the upstream box's fader display now go out only on board 3 (V1.8+); board 4 skips them, saving loop time. Upstream boards 1 to 3 behave exactly as before.
+
+---
+
 ## [1.12.2] - 2026-11-28
 
 ### Fixed

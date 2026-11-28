@@ -107,7 +107,7 @@ byte sacnPriority  = 100;
 
 void setup() {
   Serial.begin(115200);
-  if(EEPROM.read(21)>=3){
+  if(EEPROM.read(21)==3){
     Serial8.begin(31250);
   }
   
@@ -235,7 +235,7 @@ void loop() {
   }
 
 
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){
     while (Serial8.available() > 0) {
       char incomingByte = Serial8.read();
   
@@ -327,7 +327,7 @@ void knobEvent(byte index, int direction, int value){
 
 
 void proLabel(byte index, byte pos, String text){
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){
     Serial8.write('L');
     Serial8.print(index);
     Serial8.write('/');

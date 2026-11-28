@@ -68,6 +68,15 @@ void Fader::setup(byte index){
     this->motorPinB = PINS_2_B[this->realIndex];
   }
   
+  // dpx faders v0.5 has four faders. Faders 5 to 8 stay disabled and their pins are never
+  // configured: the wiper pins 16-19 are free for other uses (18/19 are the I2C header on later
+  // boards) and the motor pins 8-12, 28, 29, 36, 37 belong to nothing here.
+  if(globalMotherboardRevision==4 && this->realIndex >= 4){
+    this->index = index;
+    setMode(FMODE_Disabled);
+    return;
+  }
+
   pinMode(this->motorPinA, OUTPUT);
   pinMode(this->motorPinB, OUTPUT);
   pinMode(this->readPin, INPUT_PULLUP);
@@ -285,7 +294,7 @@ void Fader::unpause(){
 void Fader::updateChannel(){
   this->channel = globalFaderChannels[this->index+8*globalPage];
   
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){   // Serial8 display: upstream V1.8+ only (the dpx boards have none)
     Serial8.print('L');
     Serial8.print(this->index);
     Serial8.print("/0@");
@@ -329,7 +338,7 @@ void Fader::setMode(int m){
   this->lastModeStart = millis();
   this->mode = m;
 
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){   // Serial8 display: upstream V1.8+ only (the dpx boards have none)
     Serial8.print('T');
     Serial8.print(String(this->index));
     if(m==FMODE_Touch){
@@ -342,7 +351,7 @@ void Fader::setMode(int m){
 
 void Fader::label(String text){
   Serial.println();
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){   // Serial8 display: upstream V1.8+ only (the dpx boards have none)
     Serial8.write('L');
     Serial8.print(this->index);
     Serial8.print("/2@");
@@ -351,7 +360,7 @@ void Fader::label(String text){
 }
 
 void Encoder::label(String text){
-  if(globalMotherboardRevision>=3){
+  if(globalMotherboardRevision==3){   // Serial8 display: upstream V1.8+ only (the dpx boards have none)
     Serial8.write('L');
     Serial8.print(0);
     Serial8.print("/1@");
