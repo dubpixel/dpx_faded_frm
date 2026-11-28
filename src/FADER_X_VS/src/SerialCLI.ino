@@ -72,7 +72,7 @@ static void cliStatusLine(){
     Ethernet.linkState() ? "up" : "down");
   Serial.print(Ethernet.localIP());
   Serial.print(" pos");
-  for(byte i = 0; i < 8; i++){
+  for(byte i = 0; i < ((globalMotherboardRevision == 4) ? 4 : 8); i++){
     Serial.printf(" %i", cliFaders[i]->getMode() == -1 ? -1 : cliFaders[i]->getPositionTrimmed());
   }
   Serial.println();
@@ -106,7 +106,8 @@ static void cliStatus(){
   }
 
   Serial.println("fader  ch   pos   raw  state     pins   cal min..max");
-  for(byte i = 0; i < 8; i++){
+  byte shown = (globalMotherboardRevision == 4) ? 4 : 8;   // the dpx board has four faders only
+  for(byte i = 0; i < shown; i++){
     Fader *f = cliFaders[i];
     Serial.printf("  %i   %3i  %4i  %4i  %-8s  %2i/%-2i  %4i..%-4i%s\n",
       i + 1, f->getChannel(), f->getPositionTrimmed(), f->getRawPosition(),
