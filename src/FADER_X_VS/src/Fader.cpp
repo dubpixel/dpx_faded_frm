@@ -63,7 +63,7 @@ void Fader::setup(byte index){
   if(globalMotherboardRevision==1){
     this->motorPinA = PINS_1_A[this->realIndex];
     this->motorPinB = PINS_1_B[this->realIndex];
-  }else if(globalMotherboardRevision==2 || globalMotherboardRevision==3){
+  }else if(globalMotherboardRevision==2 || globalMotherboardRevision==3 || globalMotherboardRevision==4){   // 4 = dpx faders v0.5, same motor pins as V1.4+
     this->motorPinA = PINS_2_A[this->realIndex];
     this->motorPinB = PINS_2_B[this->realIndex];
   }

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.1] - 2026-11-28
+
+### Added
+- **Motherboard dropdown: "dpx faders v0.5"** (value 4), now the factory default. It uses the same motor pins and behavior as the upstream "V1.8+" board (3) that the 0.5 board always ran as, so nothing changes electrically; it gives the board its own name and leaves room for a later dpx board (the next dpx board gets its own entry). Existing units keep their stored value until a factory reset.
+
+---
+
 ## [1.12.0] - 2026-11-28
 
 ### Changed

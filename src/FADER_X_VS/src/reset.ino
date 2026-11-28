@@ -254,7 +254,7 @@ void factoryReset(){
   }
   
   if(mb!=1 && mb!=2&& mb!=3){
-    EEPROM.write(21, 3); // Motherboard Revision
+    EEPROM.write(21, 4); // Motherboard Revision (4 = dpx faders v0.5; 3 = upstream V1.8+, same pins and behavior)
   }
 
   
