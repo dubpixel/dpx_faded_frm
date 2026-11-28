@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.1] - 2026-11-28
+
+### Fixed
+- Page-control port replayed the last received `/page` message on every loop pass: QNEthernet `parsePacket()` returns -1 when no packet is waiting and `Net::loop()` treated that as true. The stale packet was re-read forever, so a `/page 1` pinned the page and overrode page changes from any other source (raw OSC receive port, MIDI), and a steady `/page` stream cost CPU in the motor loop. This is probably the real cause of the page-change twitching blamed on the Companion flood. Also bounds-checks the packet size against the buffer.
+
+---
+
 ## [1.11.0] - 2026-11-27
 
 ### Changed
