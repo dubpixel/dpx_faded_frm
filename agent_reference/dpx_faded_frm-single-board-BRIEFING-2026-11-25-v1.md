@@ -1,5 +1,7 @@
 # dpx_faded_frm: single-board firmware briefing (v1, 2026-11-25)
 
+> **Superseded 2026-11-28.** This is the 1.8-era briefing and is kept as history. The default IP is now **192.168.1.130** (this file says 192.168.1.222 because that was true then). Read `dpx_faded_frm-single-board-BRIEFING-2026-11-28-v2.md` instead.
+
 For an agent picking up firmware work on the single-board dpx_faded hardware. It describes the state between two things: the stock FADER_X board this fork started from, and the future highly modular (v2) design. Written at the end of a long working session; where something was measured it says so, and where it was only read from code or docs it says that too. If this file and the owner disagree, the owner wins. If this file and the Notion pages disagree, Notion wins.
 
 ## Resume point (2026-11-27)
