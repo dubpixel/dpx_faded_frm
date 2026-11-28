@@ -243,7 +243,7 @@ def test_midi_touch(dev):
             pass
         channels = dev.channels()
         f = 0
-        print("\n  >>> MOVE FADER %d by hand now (you have 15 seconds) <<<\n" % (f + 1), flush=True)
+        print("\n  >>> MOVE FADER %d by hand now (you have 15 seconds), and leave it near the MIDDLE <<<\n" % (f + 1), flush=True)
         seen = []
         end = time.time() + 15
         while time.time() < end:
@@ -254,6 +254,11 @@ def test_midi_touch(dev):
         mine = [x for x in seen if x[0] == channels[f]]
         bt.check(bool(mine), "touching fader %d sends MIDI CC %d" % (f + 1, channels[f]), "%d messages seen" % len(mine))
         if mine:
+            print("  (let go of the fader; checking the final value)", flush=True)
+            time.sleep(1.5)
+            for m in port.iter_pending():
+                if m.type == "control_change" and m.control == channels[f]:
+                    mine.append((m.control, m.value, m.channel))
             pos = dev.status()["f"][f]["p"]
             bt.check(abs(mine[-1][1] * 8 - pos) <= 24, "last value matches the fader position",
                      "CC value %d (x8 = %d), position %d" % (mine[-1][1], mine[-1][1] * 8, pos))
