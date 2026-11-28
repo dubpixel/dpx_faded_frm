@@ -127,3 +127,10 @@ void RawOsc::touchEvent(int channel, Fader *fader){
   msg.writeUDP(&this->udp);
   this->udp.endPacket();
 }
+
+// Releases the UDP socket so another mode can bind the same port (a socket left bound by a
+// previous mode used to block it: QLab could not bind 53001 after raw OSC had used it).
+void RawOsc::stop(){
+  this->udp.stop();
+  this->listening = false;
+}

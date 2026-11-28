@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.6] - 2026-11-28
+
+### Fixed
+- A protocol mode left its UDP socket bound when you switched to another mode, so a later mode could fail to bind its port and silently receive nothing. Found on a second board: the default Receive Port 53001 is also the port QLab mode hard-codes, so after raw OSC mode had run, QLab mode never received a reply until a power cycle. Each of raw OSC, QLab, X32 / X Air and DiGiCo now has `stop()`, and `newSettings()` stops them all before starting the selected mode.
+
+---
+
 ## [1.11.4] - 2026-11-28
 
 ### Added
