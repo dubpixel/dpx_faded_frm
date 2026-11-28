@@ -245,19 +245,16 @@ void factoryReset(){
   EEPROM.write(30, 1); // MIDI Page Swap Channel
   EEPROM.write(31, 1); // OSC Page Swap Enable
   
+  // Board: keep a valid stored board (1-4) across a reset; a never-programmed unit (anything else,
+  // e.g. 0xFF) becomes 4 = dpx faders v0.5. Touch sensitivity follows the board: boards 2 and up
+  // (including 3 = V1.8+ and 4 = dpx faders v0.5) use 16, the original board 1 uses 128. Before this,
+  // a virgin unit fell through to 128, which is far too insensitive for the 0.5 board.
   byte mb = EEPROM.read(21);
-  
-  if(mb==2 || mb==3){
-    EEPROM.write(22, 16); // Touch Sensitivity
-  }else{
-    EEPROM.write(22, 128); // Touch Sensitivity
+  if(mb < 1 || mb > 4){
+    mb = 4;
+    EEPROM.write(21, mb); // Motherboard Revision (4 = dpx faders v0.5; 3 = upstream V1.8+, same pins and behavior)
   }
-  
-  if(mb!=1 && mb!=2&& mb!=3){
-    EEPROM.write(21, 4); // Motherboard Revision (4 = dpx faders v0.5; 3 = upstream V1.8+, same pins and behavior)
-  }
-
-  
+  EEPROM.write(22, mb >= 2 ? 16 : 128); // Touch Sensitivity
 
   EEPROM.write(24, 1); // Op Mode
 

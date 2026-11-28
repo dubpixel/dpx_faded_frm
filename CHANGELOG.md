@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.2] - 2026-11-28
+
+### Fixed
+- A never-programmed unit got touch sensitivity 128 after the first factory reset (the original board 1 value) because the board number was still unset when the sensitivity was chosen. It is now decided after the board defaults to 4 (dpx faders v0.5), so a virgin unit gets 16, the value the 0.5 board needs. Found on the second bench board, whose form showed 128.
+
+---
+
 ## [1.12.1] - 2026-11-28
 
 ### Added
