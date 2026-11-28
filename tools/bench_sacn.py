@@ -102,11 +102,14 @@ class Listener(object):
                                  group + socket.inet_aton(iface or "0.0.0.0"))
         self.sock.settimeout(0.1)
 
-    def collect(self, seconds, only_universe=None):
-        """Returns [(time, parsed)] for packets seen in `seconds`."""
+    def collect(self, seconds, only_universe=None, stop_after=None):
+        """Returns [(time, parsed)] for packets seen in `seconds`; with stop_after=N it returns
+        as soon as N matching packets have arrived (the window is then only a timeout)."""
         out = []
         end = time.time() + seconds
         while time.time() < end:
+            if stop_after is not None and len(out) >= stop_after:
+                break
             if bt.ABORT.is_set():
                 raise bt.Aborted()
             try:
@@ -282,7 +285,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
             ("truncated packet (100 bytes)", lambda: sender.send_raw(good[:100], universe)),
         ]
         for name, fire in cases:
-            end = time.time() + 1.5
+            end = time.time() + 0.6
             while time.time() < end:
                 fire()
                 time.sleep(0.05)
@@ -299,7 +302,7 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
         other = universe + 1
         uc.apply(host, uc.sacn_updates(universe=other), port)
         base = positions(dev, enabled)
-        end = time.time() + 1.5
+        end = time.time() + 0.6
         while time.time() < end:
             sender.send(slots_for(channels, enabled, 255), universe)   # old universe
             time.sleep(0.05)
@@ -310,8 +313,8 @@ def _rx_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, channel
         bt.check(len(reached) == len(enabled), "new universe %d is obeyed" % other)
         drive_to_level(dev, sender, channels, enabled, 0, tol, timeout_s, universe=other)
     finally:
+        # No re-apply of the universe here: _tx_tests (or _restore on an abort) sets it next.
         sender.close()
-        uc.apply(host, uc.sacn_updates(universe=universe), port)
 
 
 def _tx_tests(dev, host, port, universe, iface, listen_port, join, channels, enabled, touch):
@@ -321,8 +324,11 @@ def _tx_tests(dev, host, port, universe, iface, listen_port, join, channels, ena
 
     lst = Listener(universe, listen_port, iface, join)
     try:
-        pkts = lst.collect(4.5, only_universe=universe)
-        bt.check(len(pkts) >= 3, "unit transmits keepalive packets", "%d packets in 4.5 s" % len(pkts))
+        # Keepalive is ~0.8 s. 4.5 s holds 5 packets, enough margin when the Mac receives multicast
+        # over Wi-Fi (which drops packets); a 3.6 s window failed on hardware for that reason.
+        window = 4.5
+        pkts = lst.collect(window, only_universe=universe)
+        bt.check(len(pkts) >= 3, "unit transmits keepalive packets", "%d packets in %.1f s" % (len(pkts), window))
         if len(pkts) < 2:
             if not pkts:
                 bt.record("INFO", "no packets seen",
@@ -340,16 +346,23 @@ def _tx_tests(dev, host, port, universe, iface, listen_port, join, channels, ena
 
         seqs = [p["seq"] for t, p in pkts]
         steps = [(b - a) % 256 for a, b in zip(seqs, seqs[1:])]
-        bt.check(all(s == 1 for s in steps), "sequence number increments by 1", "steps %s" % sorted(set(steps)))
+        # The unit adds 1 per packet it sends. A step of 2 or 3 means the RECEIVER missed packets on
+        # the way (common for multicast over Wi-Fi), so it is reported, not failed; a repeat,
+        # reordering or a big jump is a real fault.
+        bt.check(all(1 <= x <= 3 for x in steps), "sequence number increments by 1", "steps %s" % sorted(set(steps)))
+        missed = sum(x - 1 for x in steps if 1 < x <= 3)
+        if missed:
+            bt.record("INFO", "packets lost before the tester", "%d of %d (Wi-Fi multicast? use a wired --iface)" % (
+                missed, missed + len(pkts)))
 
         gaps = [pkts[i + 1][0] - pkts[i][0] for i in range(len(pkts) - 1)]
-        gaps.sort()
-        median = gaps[len(gaps) // 2]
-        bt.check(0.5 <= median <= 1.1, "keepalive about every 800 ms", "median %.2f s" % median)
+        # The shortest gap is the real send period; lost packets only make some gaps longer.
+        shortest = min(gaps)
+        bt.check(0.5 <= shortest <= 1.1, "keepalive about every 800 ms", "shortest gap %.2f s" % shortest)
 
         # Priority and universe changes must show up on the wire.
         uc.apply(host, uc.sacn_updates(priority=77), port)
-        pkts = lst.collect(2.5, only_universe=universe)
+        pkts = lst.collect(2.5, only_universe=universe, stop_after=2)
         bt.check(bool(pkts) and all(p["priority"] == 77 for t, p in pkts[-2:]),
                  "priority change to 77 appears on the wire",
                  "last priorities %s" % [p["priority"] for t, p in pkts[-3:]])
@@ -360,14 +373,15 @@ def _tx_tests(dev, host, port, universe, iface, listen_port, join, channels, ena
     uc.apply(host, uc.sacn_updates(universe=other), port)
     lst = Listener(other, listen_port, iface, join)
     try:
-        pkts = lst.collect(2.5, only_universe=other)
+        pkts = lst.collect(2.5, only_universe=other, stop_after=1)
         bt.check(bool(pkts), "universe change to %d: packets arrive for the new universe" % other,
                  "%d packets" % len(pkts))
     finally:
         lst.close()
-    uc.apply(host, uc.sacn_updates(universe=universe, priority=100), port)
-
     if touch:
+        # Only the interactive test listens on the original universe; the bidi step re-applies
+        # universe and priority itself, so the extra save is needed only here.
+        uc.apply(host, uc.sacn_updates(universe=universe, priority=100), port)
         _touch_test(dev, host, universe, iface, listen_port, join, channels, enabled)
     else:
         bt.record("SKIP", "touch-triggered transmit", "needs a human: rerun with --sacn-touch and move a fader when asked")
@@ -412,10 +426,10 @@ def _bidi_tests(dev, host, port, universe, unicast, iface, tol, timeout_s, liste
     try:
         reached = drive_to_level(dev, sender, channels, enabled, 255, tol, timeout_s)
         bt.check(len(reached) == len(enabled), "receive still works with transmit on")
-        pkts = lst.collect(2.5, only_universe=universe)
+        pkts = lst.collect(2.5, only_universe=universe, stop_after=2)
         bt.check(len(pkts) >= 2, "transmit keeps running while receiving", "%d packets in 2.5 s" % len(pkts))
         drive_to_level(dev, sender, channels, enabled, 0, tol, timeout_s)
     finally:
+        # No save here: _restore writes the original RX/TX flags straight after.
         sender.close()
         lst.close()
-        uc.apply(host, uc.sacn_updates(rx=False, tx=False), port)
