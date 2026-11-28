@@ -103,6 +103,7 @@ static void cliHelp(){
   Serial.println("  calibrate show      print stored ranges");
   Serial.println("  calibrate reset <1-8|all>   restore the stock 300..3900 range");
   Serial.println("  help                this list");
+  Serial.println("shortcuts: s status, x stop, h help, c calibrate, d drive, b heartbeat");
 }
 
 // Called from serialHeartbeat() every 10 s.
@@ -200,6 +201,19 @@ static void cliRun(char *line){
   if(!cmd){ return; }
   for(char *p = cmd; *p; p++){ *p = tolower(*p); }
 
+  // One-letter shortcuts; arguments work the same (c all, d 1 A 100).
+  if(cmd[1] == 0){
+    switch(cmd[0]){
+      case 's': cmd = (char*)"status"; break;
+      case 'x': cmd = (char*)"stop"; break;
+      case 'h': cmd = (char*)"help"; break;
+      case 'c': cmd = (char*)"calibrate"; break;
+      case 'd': cmd = (char*)"drive"; break;
+      case 'b': cmd = (char*)"heartbeat"; break;
+      default: break;     // '?' is already handled below
+    }
+  }
+
   if(!strcmp(cmd, "status")){
     cliStatus();
 
@@ -235,8 +249,7 @@ static void cliRun(char *line){
 static void cliSubmit(){
   cliBuf[cliLen] = 0;
   cliLen = 0;
-  Serial.print("> ");
-  Serial.println(cliBuf);
+  Serial.println();           // the line itself was echoed as it was typed
   cliRun(cliBuf);
 }
 
@@ -260,7 +273,11 @@ void serialCLILoop(){
 
     if(c == '\n' || c == '\r'){
       if(cliLen > 0){ cliSubmit(); }
+    }else if(c == 0x08 || c == 0x7F){          // backspace / delete
+      if(cliLen > 0){ cliLen--; Serial.print("\b \b"); }
     }else if(cliLen < CLI_BUF_LEN - 1){
+      if(cliLen == 0){ Serial.print("> "); }   // prompt appears with the first character
+      Serial.write(c);                         // echo as typed (most monitors do not echo locally)
       cliBuf[cliLen++] = c;
     }
   }
