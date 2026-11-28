@@ -28,7 +28,9 @@
 import argparse
 import json
 import re
+import select
 import socket
+import struct
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -77,6 +79,11 @@ class Mock(object):
         self.sc_rx, self.sc_tx, self.sc_universe, self.sc_priority = True, False, 1, 100
         self.t0 = 50
         self.tx_seq = 0
+        # Raw OSC mode (op 12) and the network / page-control fields of the form
+        self.oc_rx, self.oc_tx, self.oc_prefix, self.oc_fmt = True, True, "/fader", 0
+        self.n5, self.n6, self.n7, self.p3 = 53001, "192.168.1.120", 53000, 29979
+        self.page = 1
+        self.osc_sync = None          # set in main(): re-binds the UDP listeners after a settings change
         self.cal_queue = []          # faders waiting to be calibrated
         self.cal_active = -1
         self.cal_until = 0.0
@@ -186,13 +193,53 @@ class Mock(object):
                                 "a": PINS_A[fd.index], "b": PINS_B[fd.index],
                                 "t": 1 if fd.test_active else 0,
                                 "cn": fd.cal_min, "cx": fd.cal_max})
-            return json.dumps({"rev": self.rev, "rot": 0, "cal": self.cal_active,
+            return json.dumps({"rev": self.rev, "rot": 0, "pg": self.page, "cal": self.cal_active,
                                "msg": self.cal_msg, "f": entries}, separators=(",", ":"))
 
     def fader_json(self):
         with self.lock:
-            return json.dumps(["%d@%d (%d)" % (fd.index + 1, max(0, min(1023, int(round(self.pos_of(fd))))),
+            return json.dumps(["%d@%d (%d)" % (self.channel_of(fd), max(0, min(1023, int(round(self.pos_of(fd))))),
                                                -1 if fd.disabled else 0) for fd in self.faders])
+
+    def channel_of(self, fd):
+        return fd.index + 1 + 8 * (self.page - 1)
+
+    # -- mirrors RawOsc::processOSC() (firmware 1.10.0) ---------------------------
+    def handle_osc(self, data, listener):
+        msg = parse_osc(data)
+        if not msg:
+            return
+        addr, args = msg
+        if addr == "/page":
+            p = int(args[0]) if args else 0
+            if 1 <= p <= 4:
+                with self.lock:
+                    self.page = p
+            return
+        with self.lock:
+            if listener != "raw" or self.op != 12 or not self.oc_rx:
+                return
+            start = self.oc_prefix + "/"
+            if not addr.startswith(start):
+                return
+            rest = addr[len(start):]
+            if not (1 <= len(rest) <= 3 and rest.isdigit()):
+                return
+            ch = int(rest)
+            if not (1 <= ch <= 255) or not args:
+                return
+            f = float(args[0]) if isinstance(args[0], float) else 0.0
+            n = int(args[0]) if isinstance(args[0], int) else 0
+            if f != 0.0:
+                target = int(f * 1023.0 + 0.5)
+            elif self.oc_fmt == 2:
+                target = n * 1023 // 255
+            else:
+                target = n
+            target = max(0, min(1023, target))
+            for fd in self.faders:
+                if not fd.disabled and self.channel_of(fd) == ch:
+                    fd.target = target
 
     def apply_sacn(self, packet):
         """Same validation as lib/SACN/SACN.cpp RX."""
@@ -211,6 +258,81 @@ class Mock(object):
                 ch = fd.index + 1                      # default channel map: fader n -> channel n
                 if not fd.disabled and ch <= slot_count and 125 + ch < len(packet):
                     fd.target = packet[125 + ch] * 1023 // 255
+
+
+def parse_osc(data):
+    """Minimal OSC message parser: (address, [args]) or None."""
+    try:
+        end = data.index(b"\x00")
+        address = data[:end].decode()
+        pos = (end // 4 + 1) * 4
+        tend = data.index(b"\x00", pos)
+        types = data[pos + 1:tend].decode()
+        pos = (tend // 4 + 1) * 4
+        args = []
+        for t in types:
+            if t == "f":
+                args.append(struct.unpack_from(">f", data, pos)[0])
+            elif t == "i":
+                args.append(struct.unpack_from(">i", data, pos)[0])
+            pos += 4
+        return address, args
+    except (ValueError, struct.error, UnicodeDecodeError):
+        return None
+
+
+class OscListeners(object):
+    """Keeps UDP sockets bound to the unit's current Receive Port (raw OSC mode only) and page port."""
+
+    def __init__(self, mock):
+        self.mock = mock
+        self.lock = threading.Lock()
+        self.socks = {}          # name -> (port, socket)
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def sync(self):
+        m = self.mock
+        want = {"page": m.p3}
+        if m.op == 12 and m.n5 != m.p3:
+            want["raw"] = m.n5
+        elif m.op == 12:
+            want["raw"] = m.n5          # same port: one socket that handles both
+            del want["page"]
+        with self.lock:
+            for name in list(self.socks):
+                if name not in want or self.socks[name][0] != want[name]:
+                    self.socks.pop(name)[1].close()
+            for name, port in want.items():
+                if name not in self.socks:
+                    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                    try:
+                        s.bind(("127.0.0.1", port))
+                    except OSError:
+                        s.close()
+                        continue
+                    s.setblocking(False)
+                    self.socks[name] = (port, s)
+
+    def _run(self):
+        while True:
+            with self.lock:
+                items = list(self.socks.items())
+            if not items:
+                time.sleep(0.05)
+                continue
+            by_sock = dict((s, name) for name, (port, s) in items)
+            try:
+                ready, _, _ = select.select(list(by_sock), [], [], 0.05)
+            except (ValueError, OSError):
+                continue                      # a socket was closed by sync(); rebuild the list
+            for s in ready:
+                for _ in range(200):          # drain everything that has arrived
+                    try:
+                        data, _addr = s.recvfrom(1024)
+                    except (BlockingIOError, OSError):
+                        break
+                    self.mock.handle_osc(data, by_sock[s])
 
 
 def build_tx_packet(mock):
@@ -244,13 +366,23 @@ def config_page(mock):
     html = ("<header>FADER_X Configuration<a>Version 1.7.1</a></header>"
             "<form id='main' method='post' action='/apply'>"
             "<input value='ABCD' name='sessionToken' type='hidden'>"
-            "<select name='op'>" + opt(1, "MIDI") + opt(3, "QLab") + opt(11, "sACN") + "</select>")
+            "<select name='op'>" + opt(1, "MIDI") + opt(3, "QLab") + opt(11, "sACN") + opt(12, "OSC (raw)") + "</select>")
     if mock.op == 11:
         html += ("<table><input type='hidden' name='scp' value='1'>"
                  "<input type='checkbox' name='sc1' %s><input type='checkbox' name='sc2' %s>"
                  "<input type='number' name='sc3' value='%d'><input type='number' name='sc4' value='%d'></table>"
                  % ("checked" if mock.sc_rx else "", "checked" if mock.sc_tx else "",
                     mock.sc_universe, mock.sc_priority))
+    if mock.op == 12:
+        html += ("<table><input type='hidden' name='ocp' value='1'>"
+                 "<input type='checkbox' name='oc1' %s><input type='checkbox' name='oc2' %s>"
+                 "<input name='oc3' value='%s'>"
+                 "<select name='oc4'><option value='0'%s>f</option><option value='1'%s>i</option><option value='2'%s>b</option></select></table>"
+                 % ("checked" if mock.oc_rx else "", "checked" if mock.oc_tx else "", mock.oc_prefix,
+                    " selected" if mock.oc_fmt == 0 else "", " selected" if mock.oc_fmt == 1 else "",
+                    " selected" if mock.oc_fmt == 2 else ""))
+    html += ("<input name='n5' value='%d'><input name='n6' value='%s'><input name='n7' value='%d'>"
+             "<input type='number' name='p3' value='%d'>" % (mock.n5, mock.n6, mock.n7, mock.p3))
     html += "<input type='text' name='t0' value='%d'></form>" % mock.t0
     return html
 
@@ -272,6 +404,25 @@ def apply_form(mock, body):
             mock.sc_universe = max(1, int(q["sc3"][0]))
         if "sc4" in q:
             mock.sc_priority = int(q["sc4"][0])
+        if "n5" in q:
+            mock.n5 = int(q["n5"][0])
+        if "n6" in q:
+            mock.n6 = q["n6"][0]
+        if "n7" in q:
+            mock.n7 = int(q["n7"][0])
+        if "p3" in q and 1 <= int(q["p3"][0]) <= 65535:
+            mock.p3 = int(q["p3"][0])
+        if "ocp" in q:
+            mock.oc_rx = "oc1" in q
+            mock.oc_tx = "oc2" in q
+            if "oc4" in q and int(q["oc4"][0]) in (0, 1, 2):
+                mock.oc_fmt = int(q["oc4"][0])
+            if "oc3" in q:
+                p = q["oc3"][0].strip()
+                ok = 2 <= len(p) <= 16 and p[0] == "/" and p[-1] != "/" and all(c.isalnum() or c in "/_-." for c in p)
+                mock.oc_prefix = p if ok else "/fader"
+    if mock.osc_sync:
+        mock.osc_sync()
 
 
 def make_handler(mock):
@@ -358,6 +509,10 @@ def main():
             data, _ = s.recvfrom(1024)
             mock.apply_sacn(data)
     threading.Thread(target=udp, daemon=True).start()
+
+    osc = OscListeners(mock)
+    mock.osc_sync = osc.sync
+    osc.sync()
 
     def transmitter():
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

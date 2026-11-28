@@ -563,6 +563,10 @@ def main():
     ap.add_argument("--travel", action="store_true", help="also drive each fader into its end stops (implies --motors)")
     ap.add_argument("--calibrate", action="store_true",
                     help="run the on-unit calibration and verify it (faders move; WRITES calibration to the unit)")
+    ap.add_argument("--osc", action="store_true", help="OSC (raw) mode test suite (faders move; switches the unit's mode and restores it; needs firmware 1.10.0+)")
+    ap.add_argument("--osc-touch", action="store_true", help="also run the interactive OSC transmit-on-touch test (you move a fader)")
+    ap.add_argument("--osc-rx-port", type=int, default=9000, help="Receive Port to configure for the OSC test (default 9000)")
+    ap.add_argument("--osc-tx-port", type=int, default=9001, help="port the tester listens on for the unit's OSC output (default 9001)")
     ap.add_argument("--sacn", action="store_true", help="sACN receive test (faders will move; unit must be in sACN mode)")
     ap.add_argument("--sacn-universe", type=int, default=1)
     ap.add_argument("--sacn-unicast", action="store_true", help="send sACN unicast to the unit instead of multicast")
@@ -589,7 +593,7 @@ def main():
     if args.expect_disabled is not None:
         expect_disabled = sorted(int(x) for x in args.expect_disabled.split(",") if x.strip())
 
-    moving = args.motors or args.sacn or args.calibrate
+    moving = args.osc or args.motors or args.sacn or args.calibrate
     if moving and not args.yes:
         print("These tests will MOVE the faders. Keep hands and cables clear.")
         if input("Continue? [y/N] ").strip().lower() != "y":
@@ -617,6 +621,12 @@ def main():
             test_calibration(dev, speed)
         except Exception as e:
             record("FAIL", "calibration test aborted", str(e))
+    if reachable and args.osc:
+        try:
+            import bench_osc
+            bench_osc.run(dev, args.osc_rx_port, args.osc_tx_port, tol=args.sacn_tol, touch=args.osc_touch)
+        except Exception as e:
+            record("FAIL", "OSC test aborted", str(e))
     if reachable and args.sacn:
         try:
             import bench_sacn
