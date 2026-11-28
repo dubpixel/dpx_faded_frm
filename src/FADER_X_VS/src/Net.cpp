@@ -89,8 +89,11 @@ void Net::loop(){
     webClient.closeOutput();
   }
   
+  // parsePacket() returns -1 when nothing has arrived (0 for an empty packet). A bare truth test
+  // treated -1 as "packet" and re-read the stale buffer on every pass, replaying the last /page
+  // message forever (it pinned the page and overrode page changes from any other source).
   int udpPacketSize = globalUDP.parsePacket();
-  if(globalOSCPageControl>0 && udpPacketSize){
+  if(globalOSCPageControl>0 && udpPacketSize>0 && udpPacketSize<=(int)sizeof(udpBuf)){
     globalUDP.read(udpBuf, udpPacketSize);
     OSCMessage msg(udpBuf, udpPacketSize);
     if(msg.getAddress()=="/page"){
