@@ -411,7 +411,19 @@ def _touch_test(dev, host, universe, iface, listen_port, join, channels, enabled
         if changed and samples:
             # Hands off now: wait for the unit's next keepalive (every 0.8 s) so the last packet we
             # compare carries the fader's FINAL position, not one from mid-move.
-            print("  (let go of the fader; checking the final value)", flush=True)
+            print("  (let go of the fader; waiting for it to settle, then checking the final value)", flush=True)
+            # Wait until the unit reports the fader at rest (not touched) for ~1 s, up to 10 s: comparing
+            # while the hand is still on it measured the hand, not the unit.
+            rest_since = None
+            wait_end = time.time() + 10
+            while time.time() < wait_end:
+                lst.collect(0.2, only_universe=universe)
+                if dev.status()["f"][f]["m"] == 0:
+                    rest_since = rest_since or time.time()
+                    if time.time() - rest_since >= 1.0:
+                        break
+                else:
+                    rest_since = None
             tail = lst.collect(2.4, only_universe=universe)
             seen.extend(tail)
             values = [p["slots"][ch - 1] for t, p in seen]
