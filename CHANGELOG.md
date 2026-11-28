@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.3] - 2026-11-28
+
+### Fixed
+- X32, X Air, QLab, DiGiCo and the OSC page port lost messages that arrived close together: QNEthernet's UDP receive queue holds one packet by default and each module read one packet per loop pass. Each now sets a 16-packet receive queue and drains up to 16 packets per pass (raw OSC already did this). A console sending a burst of fader values now moves every fader.
+
+---
+
 ## [1.11.2] - 2026-11-28
 
 ### Fixed

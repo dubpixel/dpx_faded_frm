@@ -59,6 +59,7 @@ void Net::setup(){
     extern byte globalMode;
     globalUDP.stop();
     if(!(globalMode == 12 && this->IP_SelfPort == globalOSCPagePort)){
+      globalUDP.setReceiveQueueCapacity(16);   // default queue holds 1 packet
       globalUDP.begin(globalOSCPagePort);
       Serial.print("Started OSC page server :");
       Serial.println(globalOSCPagePort);
@@ -92,17 +93,21 @@ void Net::loop(){
   // parsePacket() returns -1 when nothing has arrived (0 for an empty packet). A bare truth test
   // treated -1 as "packet" and re-read the stale buffer on every pass, replaying the last /page
   // message forever (it pinned the page and overrode page changes from any other source).
-  int udpPacketSize = globalUDP.parsePacket();
-  if(globalOSCPageControl>0 && udpPacketSize>0 && udpPacketSize<=(int)sizeof(udpBuf)){
-    globalUDP.read(udpBuf, udpPacketSize);
-    OSCMessage msg(udpBuf, udpPacketSize);
-    if(msg.getAddress()=="/page"){
-      byte p = msg.getInt(0);
-      if(p==1 || p==2 || p==3 || p==4){
-        changePage(p);
+  // Drain what has arrived (capped so a flood cannot stall the fader loops). Packets are read even
+  // when page control is off so the queue never fills with stale data.
+  for(byte n = 0; n < 16; n++){
+    int udpPacketSize = globalUDP.parsePacket();
+    if(udpPacketSize <= 0){ break; }
+    if(globalOSCPageControl>0 && udpPacketSize<=(int)sizeof(udpBuf)){
+      globalUDP.read(udpBuf, udpPacketSize);
+      OSCMessage msg(udpBuf, udpPacketSize);
+      if(msg.getAddress()=="/page"){
+        byte p = msg.getInt(0);
+        if(p==1 || p==2 || p==3 || p==4){
+          changePage(p);
+        }
       }
     }
-    
   }
   
 }
