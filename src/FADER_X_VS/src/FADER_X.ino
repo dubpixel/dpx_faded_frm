@@ -30,7 +30,7 @@ using namespace qindesign::network;
 
 #define MAJOR 1
 #define SUBVERSION 7
-#define PATCH 3
+#define PATCH 11
 #define DHCP_BUTTON 41 //dpx_faded_4 0.5.5. mistakenly used 41 instead of 40 , set this to 40 for normal operation
 #define STATIC_BUTTON 33 //this button works fine on both versions
 
