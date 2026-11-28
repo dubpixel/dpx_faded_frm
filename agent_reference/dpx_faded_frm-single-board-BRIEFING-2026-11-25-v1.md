@@ -2,6 +2,10 @@
 
 For an agent picking up firmware work on the single-board dpx_faded hardware. It describes the state between two things: the stock FADER_X board this fork started from, and the future highly modular (v2) design. Written at the end of a long working session; where something was measured it says so, and where it was only read from code or docs it says that too. If this file and the owner disagree, the owner wins. If this file and the Notion pages disagree, Notion wins.
 
+## Resume point (2026-11-27)
+
+The bench unit runs `feature/osc-raw-mode` at ff4858a (1.10.0 plus the 1.8.8, 1.8.9 and 1.8.11 fixes). Calibration (`feature/fader-calibration`) was written and passes on the simulated unit but was never flashed or run on the real unit and is not in that build. First job: make `integration/single-board` from `feature/osc-raw-mode`, merge calibration (expect conflicts in `Fader.cpp`, `WebServer.ino`, `MotorPage.h`, `SerialCLI.ino`, `reset.ino`, `FADER_X.ino`, `CHANGELOG.md`), flash, run `calibrate all`, then `tools/bench_test.py 192.168.1.222 --calibrate`. Settings left on the unit: min speed 70, scale 10, receive port 9000, OSC destination 192.168.1.220:9001 (factory: 53001, 192.168.1.120:53000).
+
 ## 0. Read these first, in order
 
 1. This file.
