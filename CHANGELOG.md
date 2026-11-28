@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.11.4] - 2026-11-28
+
+### Added
+- `tools/bench_proto.py`: receive tests for every console protocol in about 25 s. A mock console per protocol: X32 and X Air (OSC bursts), DiGiCo (dB values), QLab (JSON slider-level reply), Eos (TCP server with SLIP framing; also checks the unit's config announcement) and MIDI (USB CC, wrong-channel ignore, program-change page select; needs `mido` + `python-rtmidi`, skipped without them). Restores the unit's mode and ports afterward.
+- `bench_test.py` prints a "Time per section" table so slow tests are easy to find.
+
+---
+
 ## [1.11.3] - 2026-11-28
 
 ### Fixed
