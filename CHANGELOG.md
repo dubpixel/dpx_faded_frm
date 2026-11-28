@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.4] - 2026-11-28
+
+### Added
+- **Unit serial number**: 16 bytes at EEPROM 4200, kept across factory resets and version bumps. Serial commands: `serial` shows it, `serial SN1001` sets it once (refuses to overwrite), `serial force <text>` overwrites. Shown in `status`, and on the web page header as "SN ...". Letters, digits, `-` and `_`, up to 15 characters. No stored-layout change to existing settings, so updating does not factory reset the unit.
+
+---
+
 ## [1.12.3] - 2026-11-28
 
 ### Changed
