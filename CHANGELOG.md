@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.12.4] - 2026-11-28
 
+### Fixed
+- The web page header "Readme" link pointed to the upstream stagehacks/FADER_X repository; it now opens this project, github.com/dubpixel/dpx_faded_frm.
+
 ### Added
 - **Unit serial number**: 16 bytes at EEPROM 4200, kept across factory resets and version bumps. Serial commands: `serial` shows it, `serial SN1001` sets it once (refuses to overwrite), `serial force <text>` overwrites. Shown in `status`, and on the web page header as "SN ...". Letters, digits, `-` and `_`, up to 15 characters. No stored-layout change to existing settings, so updating does not factory reset the unit.
 
