@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.5] - 2026-11-28
+
+### Fixed
+- Docs no longer send readers to dead or upstream-only pages: the Stage Hacks store link (404) is replaced by triangle-ears.com, and the "Releases" links in `FADER_X_README.md` now open this project's releases page. Credits to the upstream authors are unchanged. Fixed the typo "Tensy" in `README.md`.
+
+---
+
 ## [1.12.4] - 2026-11-28
 
 ### Fixed
