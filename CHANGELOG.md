@@ -59,6 +59,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Faders wiggled, stopped short of their target and flipped into Touch mode after any motor move. The motor's own motion and coasting was detected as a finger, and touch handling then overwrote the target with the current position, cancelling the move. Touch detection is now ignored for 250 ms after the motor last drove (and the wiper is tracked during that window). Measured on a unit with a single OSC command and transmit off: 6-14 direction reversals and 9-14 Touch samples per move before; see the changelog entry for the measured result after
 
+## [1.8.11] - 2026-11-27
+
+### Fixed
+- A controller that repeatedly sends the same page (OSC `/page N` or MIDI Program Change) no longer makes the unit redo the channel update each time. `changePage()` returns immediately when already on that page. Measured on a unit with something sending `/page 1` 50-120 times a second: with the stream reaching the unit, single moves showed up to 12 direction reversals, settled in up to 1.5 s and the unit answered about 121 status polls per move; with the stream ignored, 0-3 reversals, 0.5 s and about 290 polls
+
 ---
 
 ## [1.8.1] - 2026-11-23

@@ -381,6 +381,11 @@ void unpauseAllFaders(){
 }
 
 void changePage(byte p){
+  // A controller that keeps re-sending the same page (OSC /page, MIDI Program Change) must not
+  // redo the channel update every time: at board revision 3 that also writes the label traffic
+  // to Serial8, and a 50-100 per second stream starved the motor loop (faders twitched).
+  if(globalPage == p-1){ return; }
+
   globalPage = p-1;
   if(globalMode==3){ qlab.changePage(); }
   channelUpdateAll();
