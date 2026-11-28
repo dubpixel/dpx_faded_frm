@@ -76,9 +76,28 @@ def check(ok, name, detail=""):
     return ok
 
 
+_section_t0 = [None, None]   # [title, start time] of the running section, for the timing report
+SECTION_TIMES = []
+
+
 def section(title):
+    now = time.time()
+    if _section_t0[0] is not None:
+        SECTION_TIMES.append((_section_t0[0], now - _section_t0[1]))
+    _section_t0[0], _section_t0[1] = title, now
     print("\n== %s" % title)
     _notify("section", title)
+
+
+def print_section_times():
+    """Slowest sections first, so it is obvious where a run spends its time."""
+    if _section_t0[0] is not None:
+        SECTION_TIMES.append((_section_t0[0], time.time() - _section_t0[1]))
+        _section_t0[0] = None
+    total = sum(t for _, t in SECTION_TIMES)
+    print("\n== Time per section (total %.0f s)" % total)
+    for title, t in sorted(SECTION_TIMES, key=lambda x: -x[1])[:12]:
+        print("  %5.1f s  %s" % (t, title))
 
 
 # ------------------------------------------------------------------------------
@@ -641,6 +660,7 @@ def main():
             record("FAIL", "serial tests aborted", str(e))
 
     counts = dict((k, sum(1 for r in RESULTS if r[0] == k)) for k in ("PASS", "FAIL", "SKIP"))
+    print_section_times()
     print("\n== Summary: %d passed, %d failed, %d skipped" % (counts["PASS"], counts["FAIL"], counts["SKIP"]))
     for status, name, detail in RESULTS:
         if status == "FAIL":
