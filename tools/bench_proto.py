@@ -166,16 +166,27 @@ def test_eos(dev, host, port):
             bt.record("FAIL", "Eos: unit connects to the console on TCP 3037", "no connection in 9 s")
             return
         bt.record("PASS", "Eos: unit connects to the console on TCP 3037")
-        conn.settimeout(2.0)
         got = b""
-        try:
-            while b"config" not in got:
-                chunk = conn.recv(256)
-                if not chunk:
-                    break
-                got += chunk
-        except socket.timeout:
-            pass
+        for attempt in range(2):
+            # The unit gives up on a slow first connect and retries 5 s later, so a first connection
+            # can arrive with nothing on it; a real console sees the same. Allow one retry.
+            conn.settimeout(2.0)
+            try:
+                while b"config" not in got:
+                    chunk = conn.recv(256)
+                    if not chunk:
+                        break
+                    got += chunk
+            except socket.timeout:
+                pass
+            if b"config" in got or attempt == 1:
+                break
+            conn.close()
+            srv.settimeout(9.0)
+            try:
+                conn, _ = srv.accept()
+            except socket.timeout:
+                break
         bt.check(b"/eos/fader/1/config/" in got, "Eos: unit announces its fader bank config", repr(got[:48]))
 
         def send(up):

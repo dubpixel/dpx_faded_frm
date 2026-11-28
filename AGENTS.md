@@ -79,7 +79,8 @@ Teensy 4.1 firmware (PlatformIO, Arduino framework) for FADER_4 / FADER_8 motori
 6. **Serial CLI:** `SerialCLI.ino` reads `Serial` every loop (non-blocking). Keep new commands non-blocking and route motor output through `Fader::testDrive()` so the deadman and disabled-fader lockout apply.
 7. **Raw OSC mode (`OP_OSC` = 12):** like sACN it must be dispatched in `loop()` before the `>=OP_Dance` catch-all. Its settings (EEPROM 190-210) are only written when the panel marker `ocp` is in the form. `htmlBuf` is 12000 bytes; check the config page size (`curl / | wc -c`) when adding panels. Ports: Receive Port and OSC Destination IP/Port (existing fields); the page-control port is separate and editable.
 8. **Calibration:** each fader maps `calMin..calMax` (EEPROM 155-186) to 0..1023. Raw readings below `calMin` give negative positions, which can latch a fader in Touch (issue #1) — recalibrate (`calibrate all`) after fitting new faders. The harness `--calibrate` test writes to EEPROM.
-9. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
+9. **Board 4 / serial number / sockets:** board revision 4 = "dpx faders v0.5" (four faders, no Serial8 display traffic, DHCP button pin 41; the 0.7.5 board will need pin 40). The unit serial number lives at EEPROM 4200 (`serial` command). Every protocol module has `stop()` and `newSettings()` stops them all before starting the selected mode, because a socket left bound by a previous mode blocked the next one (QLab vs raw OSC on port 53001). Test over a wired link: multicast over Wi-Fi drops sACN packets.
+10. **Stale `.gitignore` entry:** it lists `src/FADER_X_VS/FADER_X_README.md`, but the docs now live at the repo root.
 
 ### Common Operations
 
