@@ -110,8 +110,9 @@ def run_tests(opts):
         if reachable and "calibrate" in tests:
             bt.test_calibration(dev, speed)
         if reachable and "sacn" in tests:
-            bt.test_sacn(dev, int(opts.get("sacn_universe", 1)), bool(opts.get("sacn_unicast")),
-                         opts.get("iface") or None, 40, 5.0)
+            import bench_sacn
+            bench_sacn.run(dev, int(opts.get("sacn_universe", 1)), bool(opts.get("sacn_unicast")),
+                           opts.get("iface") or None, 40, 5.0)
         if "serial" in tests and opts.get("serial_port"):
             bt.test_serial(opts["serial_port"], dev if reachable else None, speed)
     except bt.Aborted:
