@@ -1,6 +1,6 @@
-# dpx faders v0.5 firmware 1.12.3: tester note (v1, 2026-11-28)
+# dpx faders v0.5 firmware 1.12.6: tester note (v1, 2026-11-28)
 
-A 4-fader motorized fader bank (Teensy 4.1). This unit ships flashed with firmware 1.12.3, calibrated, in **MIDI mode** so it works over USB with no network setup.
+A 4-fader motorized fader bank (Teensy 4.1). This unit ships flashed with firmware 1.12.6, calibrated, in **MIDI mode** so it works over USB with no network setup.
 
 ## Quick start
 1. Power it over USB (data cable). It shows up as a USB MIDI device named **FADER_X**.
