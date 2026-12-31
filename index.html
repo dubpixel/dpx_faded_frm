@@ -82,6 +82,7 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
   <a href="#network">network</a>
   <a href="#modes">modes</a>
   <a href="#pages">pages</a>
+  <a href="#screens">screenshots</a>
   <a href="#calibrate">calibration</a>
   <a href="#serial">serial</a>
   <a href="#reset">buttons</a>
@@ -92,7 +93,7 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
 <div class="wrap">
 
 <header class="hero">
-  <img class="product" src="images/front.png" alt="dpx faders front panel">
+  <img class="product" src="images/front_render.png" alt="dpx faders v0.5 board, component side">
   <div class="eyebrow">dubpixel fork of stagehacks/FADER_X</div>
   <h1>dpx faders</h1>
   <p class="tag">four motorized faders on a Teensy 4.1. plug in USB and it is a MIDI fader bank. plug in Ethernet and it talks QLab, Eos, DiGiCo, X32, sACN or plain OSC.</p>
@@ -197,6 +198,23 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
       <tr><td>pages</td><td><code>/page N</code> (1 to 4) on the receive port or on the page port <code>29979</code></td></tr>
     </table></div>
     <p>malformed or truncated messages are ignored, never crash the unit.</p>
+  </details>
+</section>
+
+<section id="screens">
+  <h2>screenshots</h2>
+  <p>the pages below are the firmware's own web pages (firmware 1.12.6), rendered with default settings. the board renders show the v0.5 board.</p>
+  <details open><summary>config page <span class="pill">http://192.168.1.130/</span></summary>
+    <img src="images/manual/config.png" alt="config page: operation mode, fader channels, MIDI and networking settings" style="max-width:100%;border:1px solid var(--border);border-radius:8px;margin-top:.6rem;">
+  </details>
+  <details><summary>motor test page <span class="pill">/motor</span></summary>
+    <img src="images/manual/motor.png" alt="motor test page: speed, calibrate, per-fader drive buttons" style="max-width:100%;border:1px solid var(--border);border-radius:8px;margin-top:.6rem;">
+  </details>
+  <details><summary>the board, both sides <span class="pill">v0.5</span></summary>
+    <div class="grid" style="margin-top:.6rem;">
+      <img src="images/front_render.png" alt="v0.5 board, component side" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+      <img src="images/rear_render.png" alt="v0.5 board, fader side" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+    </div>
   </details>
 </section>
 
