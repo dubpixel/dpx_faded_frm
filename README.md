@@ -42,7 +42,7 @@
 <h1 align="center">dpx_faded_frm</h1>
 <h3 align="center"><i>a dubpixel fork of stagehacks/FADER_X</i></h3>
   <p align="center">
-    Teensy 4.1 firmware for FADER_4 and FADER_8 motorized fader banks — forked from <a href="https://github.com/stagehacks/FADER_X">stagehacks/FADER_X</a> and customized by dubpixel. Supports MIDI, QLab, ETC Eos, X32/M32, and DiGiCo via OSC, with a built-in web configuration app.
+    Teensy 4.1 firmware for FADER_4 and FADER_8 motorized fader banks — forked from <a href="https://github.com/stagehacks/FADER_X">stagehacks/FADER_X</a> and customized by dubpixel. Supports MIDI, QLab, ETC Eos, X32/M32, X Air, DiGiCo, sACN and raw OSC, with a built-in web configuration app.
     <br />
      »  
      <a href="https://github.com/dubpixel/dpx_faded_frm"><strong>Project Here!</strong></a>
@@ -92,15 +92,18 @@ Teensy 4.1 firmware for the FADER_4 and FADER_8 motorized fader banks, originall
 - Generic MIDI
 - QLab (MIDI + UDP OSC)
 - ETC Eos (TCP OSC)
-- X32/M32 (UDP OSC)
+- X32/M32 and X Air (UDP OSC)
 - DiGiCo (UDP OSC)
 - sACN / E1.31 (RX slave, TX output, or bidirectional)
+- Raw OSC (`/fader/N`, for disguise d3, Companion, TouchOSC)
 
 **Features:**
 - Built-in web server hosts a configuration web app
 - Up to 4 virtual pages/banks of faders
 - Advanced motion easing for motorized fader moves
 - Custom OSC library
+- Per-fader calibration and a serial command line (USB, 115200 baud)
+- Board option "dpx faders v0.5" (four faders) in the web app; ships in MIDI mode
 
 *author(s): [dubpixel](https://www.dubpixel.tv) · i@dubpixel.tv | based on [sparks-alec/FADER_X](https://github.com/stagehacks/FADER_X)*
 
@@ -216,6 +219,20 @@ Connects via UDP OSC on port `10023`. `OSC Destination Port` is ignored.
 </details>
 
 <details>
+<summary><b>X Air</b></summary>
+
+Connects via UDP OSC on port `10024`. Same behavior as X32, with Channel, DCA and Bus targets.
+
+</details>
+
+<details>
+<summary><b>Raw OSC</b></summary>
+
+Plain OSC, no console protocol. Receive `/fader/N` with a float 0-1 or an integer 0-1023; moving a fader sends `/fader/N` in the chosen format (float 0-1, int 0-1023 or int 0-255). The address prefix (default `/fader`), Receive Port and OSC Destination are set in the web app. `/page N` works on the receive port and on the page port `29979`.
+
+</details>
+
+<details>
 <summary><b>sACN / E1.31</b></summary>
 
 Native E1.31 implementation using QNEthernet — no additional library required. Behavior is controlled by two independent flags set in the web app:
@@ -239,15 +256,20 @@ SACN uses multicast UDP port `5568`. Multicast address is `239.255.0.<universe>`
 
 ---
 
-### Factory Reset
-Hold the `DHCP` or `Static` button for **5 seconds**.
-- **Static** → restores `192.168.1.130` static IP
-- **DHCP** → restores DHCP networking
+### Network Buttons
+Hold a button for more than **5 seconds**, then release.
+- **SW2 (STATIC)** → back to the static `192.168.1.130` address
+- **SW1 (DHCP)** → switch to DHCP networking
+
+---
+
+### Serial Commands
+USB serial at **115200** baud. `status` (`s`), `help` (`h`), `stop` (`x`), `calibrate` (`c`), `drive` (`d`), `heartbeat` (`b`), `serial SN1001` (set the unit serial number once). Run `calibrate all` after fitting new faders.
 
 ---
 
 ### Troubleshooting
-The device prints its IP and debug info over USB serial at **9600 baud**. Use the Teensyduino Serial Monitor or [Serial for macOS](https://www.decisivetactics.com/products/serial/).
+The device answers serial commands (`status` shows the IP, mode and fader positions) over USB serial at **115200 baud**. Use the Teensyduino Serial Monitor or [Serial for macOS](https://www.decisivetactics.com/products/serial/).
 
 ---
 
