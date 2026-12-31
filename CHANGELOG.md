@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Web manual page (`index.html`) for GitHub Pages.
+
+### Changed
+- README refreshed: X Air, raw OSC, serial commands and board option added; serial baud corrected to 115200; button notes corrected.
+- Tester note updated to 1.12.6 (`doc/dpx_faders-TESTER-NOTE-1.12.6-v1.md`).
+
 ---
 
 ## [1.12.6] - 2026-11-28
