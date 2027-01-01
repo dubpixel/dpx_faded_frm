@@ -32,7 +32,7 @@ nav.top .wrap{ display:flex; gap:1.1rem; overflow-x:auto; padding:.7rem 16px; wh
 nav.top a{ color:var(--text-dim); text-decoration:none; }
 nav.top a:hover{ color:var(--accent); }
 .hero{ text-align:center; padding:56px 0 34px; }
-.hero img.product{ width:min(300px,70%); border-radius:12px; border:1px solid var(--border); }
+.hero img.product,.hero video.product{ width:min(300px,70%); border-radius:12px; border:1px solid var(--border); }
 .eyebrow{ text-transform:uppercase; letter-spacing:.1em; font-size:.75rem; color:var(--gold-dim); font-family:var(--font-mono); margin-top:1.2rem; }
 .hero h1{ font-size:clamp(2rem,6vw,3.2rem); margin:.2rem 0; background:linear-gradient(135deg,var(--accent-soft),var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .hero p.tag{ color:var(--text-dim); max-width:620px; margin:.5rem auto 1.4rem; }
@@ -82,6 +82,7 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
   <a href="#network">network</a>
   <a href="#modes">modes</a>
   <a href="#pages">pages</a>
+  <a href="#screens">screenshots</a>
   <a href="#calibrate">calibration</a>
   <a href="#serial">serial</a>
   <a href="#reset">buttons</a>
@@ -92,7 +93,7 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
 <div class="wrap">
 
 <header class="hero">
-  <img class="product" src="images/front.png" alt="dpx faders front panel">
+  <video class="product" src="images/render/hero_v0.5.0.mp4" poster="images/render/hero_poster_v0.5.0.jpg" autoplay loop muted playsinline></video>
   <div class="eyebrow">dubpixel fork of stagehacks/FADER_X</div>
   <h1>dpx faders</h1>
   <p class="tag">four motorized faders on a Teensy 4.1. plug in USB and it is a MIDI fader bank. plug in Ethernet and it talks QLab, Eos, DiGiCo, X32, sACN or plain OSC.</p>
@@ -197,6 +198,29 @@ details[open] summary{ border-bottom:1px solid var(--border); margin-bottom:.8re
       <tr><td>pages</td><td><code>/page N</code> (1 to 4) on the receive port or on the page port <code>29979</code></td></tr>
     </table></div>
     <p>malformed or truncated messages are ignored, never crash the unit.</p>
+  </details>
+</section>
+
+<section id="screens">
+  <h2>screenshots</h2>
+  <p>the pages below are the firmware's own web pages (firmware 1.12.6), rendered with default settings. the board renders show the v0.5 board.</p>
+  <details open><summary>config page <span class="pill">http://192.168.1.130/</span></summary>
+    <img src="images/manual/config.png" alt="config page: operation mode, fader channels, MIDI and networking settings" style="max-width:100%;border:1px solid var(--border);border-radius:8px;margin-top:.6rem;">
+  </details>
+  <details><summary>motor test page <span class="pill">/motor</span></summary>
+    <img src="images/manual/motor.png" alt="motor test page: speed, calibrate, per-fader drive buttons" style="max-width:100%;border:1px solid var(--border);border-radius:8px;margin-top:.6rem;">
+  </details>
+  <details open><summary>assembled and exploded <span class="pill">v0.5</span></summary>
+    <div class="grid" style="margin-top:.6rem;">
+      <img src="images/render/assembled_v0.5.0.png" alt="v0.5 assembled render" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+      <img src="images/render/exploded_v0.5.0.png" alt="v0.5 exploded render" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+    </div>
+  </details>
+  <details><summary>the board, both sides <span class="pill">v0.5</span></summary>
+    <div class="grid" style="margin-top:.6rem;">
+      <img src="images/render/front_v0.5.0.png" alt="v0.5 board, component side" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+      <img src="images/render/rear_v0.5.0.png" alt="v0.5 board, fader side" style="max-width:100%;border:1px solid var(--border);border-radius:8px;">
+    </div>
   </details>
 </section>
 
